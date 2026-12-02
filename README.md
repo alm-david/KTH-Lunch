@@ -12,9 +12,10 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 - **Opening hours.** Every place shows its full week, with live status such as "Lunch until 14:00", "Opens 13:00" and "Closed today".
 - **Live crowd levels.** Four buttons (Quiet, Some queue, Busy, Packed) collect reports. Newer reports count more, and reports older than 45 minutes are dropped.
 - **Ratings and reviews.** Visitors post 1–5 stars and an optional short comment, anonymously.
+- **Walking distance.** Every place shows how far it is to walk from KTH Entré, with a link to the walking route in Google Maps. Distances follow footpaths in OpenStreetMap. Places can be sorted by distance.
 - **Map.** Pins are coloured by crowd level. Phones get separate List and Map tabs.
 - **Compact list.** Each place starts collapsed to one line with its crowd level and number of dishes. Tap it to see the menu, hours and reviews. A search opens the places whose dishes match.
-- **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place and area. Places are sorted by rating by default, or by area, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
+- **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place and area. Places are sorted by rating by default, or by distance, area, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
 - **Feedback box.** Visitors can send suggestions and report wrong information. Messages are private and go only to the maintainer.
 - **English and Swedish.** Some restaurants publish their own English dish names, and those are shown in English mode. Otherwise dishes appear as the restaurant wrote them.
 - **Lightweight.** There is no build step and no framework. The site is plain HTML, CSS and JavaScript, plus a few serverless functions.
@@ -79,6 +80,7 @@ npm run dev        # http://localhost:3000
 npm test           # offline tests for parsers, crowd levels and reviews
 npm run scrape     # fetch this week's menus from the live sites and print them
 npm run feedback   # print visitor feedback from the database in .env
+npm run walking    # recompute walking distances from KTH Entré (OpenStreetMap routing)
 ```
 
 Without any configuration the app runs fully, with busy reports and reviews kept in memory. To store them in a database, copy `.env.example` to `.env` and fill in the values:
@@ -113,6 +115,7 @@ Issues and pull requests are welcome, especially for:
   - Set `scraper: null` if the place publishes no daily menu.
   - Otherwise add a parser to `SCRAPERS` in `lib/scrapers.js`, with a test that uses a trimmed copy of the page's HTML.
   - Take coordinates from [OpenStreetMap](https://www.openstreetmap.org).
+  - Run `npm run walking` and paste its output over the `WALK` table in `lib/restaurants.js`.
 - **Opening hours** that have changed. Please link the source in the pull request.
 - **Translations and text.** All interface text is in `STRINGS` in `public/app.js`.
 
@@ -126,7 +129,7 @@ KTH Lunch is an independent student project. It is not affiliated with KTH, THS 
 - Opening hours can change during holidays and the summer.
 - Reviews are the opinions of anonymous visitors.
 - The design uses KTH's colour palette and the Figtree typeface, but not the KTH logo.
-- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Walking routes are computed with [OSRM](https://project-osrm.org/) on the FOSSGIS server.
 
 ## License
 

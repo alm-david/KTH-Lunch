@@ -45,6 +45,7 @@ const STRINGS = {
     "sort.rating": "Best rated",
     "sort.quiet": "Quietest now",
     "sort.name": "Name",
+    "sort.near": "Nearest to KTH Entré",
     "tabs.list": "List",
     "tabs.map": "Map",
     "updated": "Menus checked {time}",
@@ -98,6 +99,10 @@ const STRINGS = {
     "card.reportQ": "How busy is {name} right now?",
     "card.menuSource": "Menu source ↗",
     "card.website": "Website ↗",
+    "walk.text": "{min} min walk ({m} m) from KTH Entré",
+    "walk.inside": "Inside KTH Entré",
+    "walk.route": "Route in Google Maps ↗",
+    "walk.routeLabel": "Walking route from KTH Entré to {name} in Google Maps (opens in a new tab)",
     "popup.seeCard": "See details ↓",
     "legend.none": "No reports",
     "toast.thanks": "Thanks, your report is in!",
@@ -188,6 +193,7 @@ const STRINGS = {
     "sort.rating": "Bäst betyg",
     "sort.quiet": "Lugnast nu",
     "sort.name": "Namn",
+    "sort.near": "Närmast KTH Entré",
     "tabs.list": "Lista",
     "tabs.map": "Karta",
     "updated": "Menyer hämtade {time}",
@@ -241,6 +247,10 @@ const STRINGS = {
     "card.reportQ": "Hur mycket folk är det på {name} just nu?",
     "card.menuSource": "Menykälla ↗",
     "card.website": "Webbplats ↗",
+    "walk.text": "{min} min promenad ({m} m) från KTH Entré",
+    "walk.inside": "Inne i KTH Entré",
+    "walk.route": "Vägen i Google Maps ↗",
+    "walk.routeLabel": "Gångväg från KTH Entré till {name} i Google Maps (öppnas i en ny flik)",
     "popup.seeCard": "Visa mer ↓",
     "legend.none": "Inga rapporter",
     "toast.thanks": "Tack, din rapport är skickad!",
@@ -743,6 +753,7 @@ function card(r) {
           <span class="rating" data-rating="${esc(r.id)}">${ratingBadge(r.id)}</span>
           <p class="addr">${esc(loc(r.kind))}${r.kind ? " · " : ""}${esc(r.address)} ·
             <button type="button" data-focus="${esc(r.id)}">${esc(t("card.showMap"))}</button></p>
+          ${walkLine(r)}
         </div>
         <span data-chip="${esc(r.id)}"></span>
       </div>
@@ -758,6 +769,19 @@ function card(r) {
         <span class="card-toggle-label"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </article>`;
+}
+
+// Must match KTH_ENTRE in lib/restaurants.js.
+const ENTRE = "59.346919,18.0722004";
+
+/** Google Maps walking directions from KTH Entré to the place. */
+const routeUrl = (r) => `https://www.google.com/maps/dir/?api=1&origin=${ENTRE}&destination=${r.lat},${r.lng}&travelmode=walking`;
+
+function walkLine(r) {
+  if (!r.walk) return "";
+  const text = r.walk.meters <= 50 ? t("walk.inside") : t("walk.text", { min: r.walk.minutes, m: r.walk.meters });
+  return `<p class="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m9 21 2.5-6.5L14 17v4M7.5 12.5 9 9l4-1.5 2.5 3 2.5 1M11.5 14.5 13 8"/></svg>
+    <span>${esc(text)}</span>${r.walk.meters > 50 ? ` · <a href="${esc(routeUrl(r))}" target="_blank" rel="noopener" aria-label="${esc(t("walk.routeLabel", { name: r.name }))}">${esc(t("walk.route"))}</a>` : ""}</p>`;
 }
 
 const miniBusy = (b) =>
@@ -902,6 +926,7 @@ function popupHtml(r) {
       <p>${esc(s.text)}</p>
       <p><strong style="color:${colorOf(b)}">${esc(b.level ? levelLabel(b.level) : t("busy.none"))}</strong></p>
       ${first}
+      ${walkLine(r)}
       <p><button type="button" data-goto="${esc(r.id)}">${esc(t("popup.seeCard"))}</button></p>
     </div>`;
 }
@@ -1111,7 +1136,7 @@ const LACTOSE = /laktos|mjölk/i;
 /** Lowercase without accents, so "kottbullar" finds "köttbullar". */
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-const SORTS = ["rating", "area", "quiet", "name"];
+const SORTS = ["rating", "near", "area", "quiet", "name"];
 const FILTER_DEFAULTS = { open: false, veg: false, menu: false, noGluten: false, noLactose: false, types: [], areas: [], sort: "rating" };
 const filters = (() => {
   let saved = {};
@@ -1219,6 +1244,8 @@ function sortedRestaurants() {
     }
     case "name":
       return rs.sort((a, b) => name(a).localeCompare(name(b), "sv"));
+    case "near":
+      return rs.sort((a, b) => (a.walk?.meters ?? Infinity) - (b.walk?.meters ?? Infinity));
     default:
       return rs; // "area": campus first, then Valhallavägen, as listed in lib/restaurants.js
   }
