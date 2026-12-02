@@ -55,6 +55,7 @@ The site works now. Until you finish step 2, busy reports are only kept in memor
 - Every `git push` to `main` redeploys to production. Other branches and pull requests get their own preview URLs.
 - To change the URL, go to **Settings → Domains** and edit the `*.vercel.app` name. You can also add your own domain there.
 - If you change an environment variable later, **Redeploy** for it to take effect.
+- **Visitor stats (optional):** open the **Analytics** and **Speed Insights** tabs and click **Enable** in each, then redeploy. The tracking scripts are already in `public/index.html`. Web Analytics uses no cookies, so the site needs no cookie banner.
 
 ### Do I stay within the free tiers?
 
