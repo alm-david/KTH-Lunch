@@ -10,10 +10,8 @@
     "scrape": "node scripts/scrape.js"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.16.0",
     "@upstash/redis": "^1.35.0",
-    "cheerio": "^1.1.0",
-    "zod": "^4.6.7"
+    "cheerio": "^1.1.0"
   },
   "license": "MIT",
   "engines": {

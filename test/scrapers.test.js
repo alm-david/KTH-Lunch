@@ -1,7 +1,7 @@
 // Offline tests for the menu parsers, using trimmed copies of the real markup.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseBrazilia, parseCastit, parseOktav, parseOstraStation, parseSysterobror } from "../lib/scrapers.js";
+import { parseBrazilia, parseCastit, parseGastrogate, parseOktav, parseOstraStation, parseSysterobror } from "../lib/scrapers.js";
 import { todayMenu } from "../lib/menus.js";
 
 const BRAZILIA = `
@@ -133,4 +133,34 @@ test("oktav: category lines per day", () => {
   ]);
   assert.equal(menu.days[0][1].veg, true);
   assert.deepEqual(menu.days[3].map((d) => d.title), ["Lammfärslimpa", "Pannkakor med sylt och grädde"]);
+});
+
+const GASTROGATE = `
+<table class="table lunch_menu animation">
+ <thead class="lunch-day-header"><tr><th class="menu_header" colspan="3"><h3>Måndag 30 november</h3></th></tr></thead>
+ <tbody class="lunch-day-content"><tr class="lunch-menu-item"><td class="td_title">
+  Wok med hoisinbakat fläsk, serveras med ris och koriander<br> Rostad kyckling med potatis och röd stark sås </td>
+  <td class="td_price"><strong class="price-tag">115 kr</strong></td></tr></tbody>
+ <thead class="lunch-day-header"><tr><th class="menu_header" colspan="3"><h3>Torsdag 3 december</h3></th></tr></thead>
+ <tbody class="lunch-day-content"><tr class="lunch-menu-item"><td class="td_title">
+  Punschlunch – ärtsoppa med fläsk, pannkakor (Vi erbjuder även vegansk soppa.)<br>Falafel med hummus</td></tr></tbody>
+</table>`;
+
+test("gastrogate (Nymble): days from headings, week from the dates", () => {
+  const menu = parseGastrogate(GASTROGATE, new Date("2026-12-02T10:00:00Z"));
+  assert.equal(menu.week, 49);
+  assert.deepEqual(menu.days[0].map((d) => [d.title, d.description]), [
+    ["Wok med hoisinbakat fläsk", "Serveras med ris och koriander"],
+    ["Rostad kyckling med potatis och röd stark sås", ""],
+  ]);
+  assert.equal(menu.days[3][0].title, "Punschlunch – ärtsoppa med fläsk, pannkakor");
+  assert.equal(menu.days[3][0].description, "Vi erbjuder även vegansk soppa");
+  assert.equal(menu.days[3][1].veg, true);
+});
+
+test("week numbers from dates around new year", async () => {
+  const { weekOfDayMonth } = await import("../lib/scrapers.js");
+  assert.equal(weekOfDayMonth("Måndag 29 december", new Date("2027-01-02T10:00:00Z")), 53); // 2026 has 53 weeks
+  assert.equal(weekOfDayMonth("Måndag 4 januari", new Date("2026-12-31T10:00:00Z")), 1);
+  assert.equal(weekOfDayMonth("Måndag", new Date()), null);
 });

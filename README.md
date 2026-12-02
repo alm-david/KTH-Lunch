@@ -9,7 +9,6 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 ## Features
 
 - **Menus for the whole week.** Menus are collected automatically from each restaurant's website. A day picker switches between Monday and Friday.
-- **Menus published as images.** Restaurang Nymble posts its menu as a picture. Claude reads it once a week into structured data.
 - **Opening hours.** Every place shows its full week, with live status such as "Lunch until 14:00", "Opens 13:00" and "Closed today".
 - **Live crowd levels.** Four buttons (Quiet, Some queue, Busy, Packed) collect reports. Newer reports count more, and reports older than 45 minutes are dropped.
 - **Ratings and reviews.** Visitors post 1–5 stars and an optional short comment, anonymously.
@@ -22,7 +21,7 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 
 | Place | Menu source |
 |---|---|
-| Restaurang Nymble (THS) | Weekly menu image on [thskth.se](https://thskth.se/en/nymble-osqvik/restaurants), read by Claude |
+| Restaurang Nymble (THS) | [nymble.gastrogate.com](https://nymble.gastrogate.com/lunch/) |
 | Taste by Nordrest | [nordrest.se](https://www.nordrest.se/restaurang/taste-by-nordrest-kth/) |
 | Restaurang Brazilia | [restaurangbrazilia.se](https://restaurangbrazilia.se/veckans-lunch) |
 | Syster O Bror | [systerobror.se](https://www.systerobror.se/restaurang/dagens-lunch) |
@@ -46,7 +45,6 @@ api/reviews.js       GET  /api/reviews[?restaurant=id]     ratings, or one place
                      POST /api/reviews {action: "flag", restaurant, id}   report a review
 lib/restaurants.js   Facts per place: address, coordinates, weekly hours, lunch hours, prices
 lib/scrapers.js      One HTML parser per website → {week, days: {0..4: [dishes]}}
-lib/imageMenu.js     Reads menus published as images with Claude (structured outputs)
 lib/menus.js         Picks the requested day and checks the menu is for the right week
 lib/busy.js          Crowd-level maths and storage
 lib/reviews.js       Review validation, moderation and storage
@@ -55,7 +53,6 @@ dev-server.js        Local stand-in for Vercel
 
 - **Menus.** Each website has its own small parser, built on [cheerio](https://cheerio.js.org/). Responses are cached by the CDN for 30 minutes, so each restaurant's site is fetched only a few times an hour however many people visit.
 - **When a site changes and a parser finds nothing, the card says "Couldn't fetch the menu"** and links to the restaurant's own page. It never shows a stale or wrong menu, and it shows "not published yet" when a site still shows last week's menu.
-- **Menus as images.** `lib/imageMenu.js` finds the newest menu image on THS's pages and sends the Swedish and English versions to Claude in a single request. Claude returns a schema-validated week of dishes. The result is cached per image URL, so Claude is called about once a week.
 - **Crowd levels.** Reports are kept for 45 minutes and lose half their weight every 10 minutes. All reports live in one Redis sorted set, so reading every place costs a single command.
 - **Privacy.** Busy reports and reviews are rate-limited per visitor using a salted hash of IP address and user agent. Raw IP addresses are never stored, and the hash is never stored together with a review.
 - **Moderation.** Reviews are limited to 280 characters. Comments containing links or words from a short blocklist are rejected. A comment is hidden after 3 different visitors report it, although its stars still count toward the rating. Each visitor can review each place once a day.
@@ -69,16 +66,15 @@ git clone https://github.com/alm-david/KTH-Lunch.git
 cd KTH-Lunch
 npm install
 npm run dev        # http://localhost:3000
-npm test           # offline tests for parsers, crowd levels, reviews and image menus
+npm test           # offline tests for parsers, crowd levels and reviews
 npm run scrape     # fetch this week's menus from the live sites and print them
 ```
 
-Without any configuration the app runs fully. Busy reports and reviews are then kept in memory, and the image-based menu shows "Couldn't fetch the menu". To enable everything, copy `.env.example` to `.env` and fill in the values:
+Without any configuration the app runs fully, with busy reports and reviews kept in memory. To store them in a database, copy `.env.example` to `.env` and fill in the values:
 
 | Variable | Used for |
 |---|---|
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | [Upstash Redis](https://upstash.com/) for crowd reports, reviews and the image-menu cache |
-| `ANTHROPIC_API_KEY` | Reading menus published as images, with the [Claude API](https://docs.claude.com/) |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | [Upstash Redis](https://upstash.com/) for crowd reports and reviews |
 | `SECRET_KEY` | Salt for the anonymous visitor hash. Use any long random string, such as the output of `openssl rand -hex 32` |
 
 URL parameters:
@@ -91,9 +87,9 @@ URL parameters:
 The app is made for [Vercel](https://vercel.com). Import the repository as a project and leave the framework preset at **Other**, because `vercel.json` covers the rest. Then:
 
 1. Add an Upstash Redis database from the Vercel Marketplace and connect it to the project. This sets the `KV_REST_API_*` variables.
-2. Add `SECRET_KEY` and `ANTHROPIC_API_KEY` under *Settings → Environment Variables*, then redeploy.
+2. Add `SECRET_KEY` under *Settings → Environment Variables*, then redeploy.
 
-The whole app fits within the free tiers of Vercel (Hobby) and Upstash. Claude is the only paid part: reading one menu image costs a few cents a week.
+The whole app runs within the free tiers of Vercel (Hobby) and Upstash.
 
 ## Contributing
 
