@@ -19,50 +19,42 @@ It runs for free on **Vercel** (website and API) with **Upstash Redis** (busy re
 
 ## Deploy it for free (Vercel + Upstash)
 
-You need a GitHub account. Everything below is on free plans: no credit card, and no build step.
+The code is on GitHub at [`alm-david/KTH-Lunch`](https://github.com/alm-david/KTH-Lunch). Everything below uses free plans and needs no build step.
 
-### 1. Put the code on GitHub
+### 1. Import the repository into Vercel
 
-Create an **empty** repository on GitHub (e.g. `kth-lunch`), then run this in the project folder:
+1. Log in at <https://vercel.com> with your GitHub account.
+2. Click **Add New… → Project**.
+3. Find `KTH-Lunch` under *Import Git Repository* and click **Import**.
+   If it isn't listed, click **Adjust GitHub App Permissions** (or **Install**), give the Vercel app access to `KTH-Lunch`, and come back.
+4. On the configure screen:
+   - **Project Name:** `kth-lunch`. This becomes the URL `kth-lunch.vercel.app`, or a variant if that name is taken.
+   - **Framework Preset:** `Other`. Leave *Root Directory*, *Build Command* and *Output Directory* alone, because `vercel.json` sets them.
+   - **Environment Variables:** add `SECRET_KEY` with a long random string. To make one, run `openssl rand -hex 32` in a terminal.
+     *This is required:* the repo is public, so the fallback salt in `lib/busy.js` is not secret.
+5. Click **Deploy**. After about 30 seconds you have a live URL.
 
-```bash
-git init
-git add .
-git commit -m "KTH Lunch"
-git branch -M main
-git remote add origin https://github.com/<your-username>/kth-lunch.git
-git push -u origin main
-```
+The site works now. Until you finish step 2, busy reports are only kept in memory, so different visitors may not see each other's reports.
 
-### 2. Create the Vercel project
+### 2. Add the Redis database (for busy reports)
 
-1. Go to <https://vercel.com/signup> and choose **Continue with GitHub**. Pick the **Hobby** (free) plan.
-2. Click **Add New… → Project** and **Import** your `kth-lunch` repository.
-3. Leave the defaults: *Framework Preset* = **Other**, no build command. `vercel.json` already sets everything.
-4. Click **Deploy**. After about 30 s you get a URL like `https://kth-lunch.vercel.app`.
+1. Open the project on Vercel, go to the **Storage** tab and click **Create Database**. (If there's no Storage tab, use **Marketplace** in the top bar.)
+2. Choose **Upstash → Redis** (under *Marketplace Database Providers*) and click **Continue**.
+3. Pick the **Free** plan and a region near Stockholm, such as *Frankfurt* (`eu-central-1`). Name it `kth-lunch` and create it.
+4. **Connect** it to the `kth-lunch` project for all environments. Vercel then adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` to the project for you. Don't copy these values into the repo.
+5. Go to **Deployments**, open the **⋯** menu on the latest deployment and click **Redeploy**. Environment variables only take effect on a new deployment.
 
-The site works at this point. Busy reports are only kept in memory, so they won't be shared reliably between visitors until you finish step 3.
+### 3. Check that it works
 
-### 3. Add the free Redis database (for busy reports)
+- Open `https://<your-project>.vercel.app/api/menus`. You should get JSON with today's menus. On weekends it's empty, so add `?day=0` to the page URL to preview Monday.
+- Report a busy level on the site, then open the site in another browser or on your phone. The same level should show there.
+- If something fails, look at **Deployments → (latest) → Logs**.
 
-1. In your project on Vercel, open the **Storage** tab and click **Create Database**. (If you don't see it, use **Marketplace** in the top menu.)
-2. Choose **Upstash → Redis**, then **Continue**.
-3. Choose the **Free** plan and a region close to Stockholm (e.g. *Frankfurt* / `eu-central-1`, or Stockholm if offered). Name it `kth-lunch`.
-4. **Connect** it to your `kth-lunch` project (all environments). Vercel adds the `KV_REST_API_URL` and `KV_REST_API_TOKEN` environment variables for you.
-5. Go to **Deployments**, open the **⋯** menu on the latest deployment and click **Redeploy**, so it picks up the new variables.
+### 4. Updates and the domain
 
-### 4. (Recommended) Set a secret salt
-
-Busy reports are rate-limited per visitor using a salted hash of their IP address; raw IPs are never stored. To set your own salt:
-
-1. Go to **Settings → Environment Variables**.
-2. Add `SECRET_KEY` with any long random string. One way to make one: `openssl rand -hex 16`.
-3. **Redeploy**.
-
-### 5. Updates and the domain
-
-- Every `git push` to `main` redeploys automatically. Pull requests get their own preview URLs.
-- To change the URL, go to **Settings → Domains** and edit the `*.vercel.app` name (e.g. `kthlunch.vercel.app`). You can also add your own domain there.
+- Every `git push` to `main` redeploys to production. Other branches and pull requests get their own preview URLs.
+- To change the URL, go to **Settings → Domains** and edit the `*.vercel.app` name. You can also add your own domain there.
+- If you change an environment variable later, **Redeploy** for it to take effect.
 
 ### Do I stay within the free tiers?
 
@@ -82,7 +74,7 @@ vercel          # first time: log in, link/create the project → preview URL
 vercel --prod   # production URL
 ```
 
-The Redis setup (step 3) is the same.
+The Redis setup (step 2) and `SECRET_KEY` are the same.
 
 ---
 
