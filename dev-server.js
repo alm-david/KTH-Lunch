@@ -28,10 +28,16 @@ async function handleApi(req, res, pathname) {
   if (!handler) return send(res, 405, "Method not allowed");
 
   const chunks = [];
-  for await (const c of req) chunks.push(c);
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > 1_000_000) return send(res, 413, "Too large"); // Vercel's own limit is 4.5 MB
+    chunks.push(c);
+  }
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) headers.set(k, Array.isArray(v) ? v.join(", ") : v);
-  headers.set("x-forwarded-for", req.socket.remoteAddress ?? "");
+  // Like Vercel: the connection decides the client IP, not headers the client sent.
+  for (const h of ["x-forwarded-for", "x-real-ip", "x-vercel-forwarded-for"]) headers.set(h, req.socket.remoteAddress ?? "");
   const request = new Request(`http://localhost:${PORT}${req.url}`, {
     method: req.method,
     headers,

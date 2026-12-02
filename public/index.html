@@ -92,8 +92,31 @@
     <div class="wrap">
       <p data-i18n="footer.1"></p>
       <p data-i18n="footer.2"></p>
+      <p><button type="button" class="feedback-link" data-feedback data-i18n="feedback.open">Suggestions or problems? Tell us</button></p>
     </div>
   </footer>
+
+  <dialog class="feedback" id="feedback" aria-labelledby="feedback-title">
+    <form id="feedback-form" method="dialog">
+      <h2 id="feedback-title" data-i18n="feedback.title">Send feedback</h2>
+      <p class="muted" data-i18n="feedback.intro"></p>
+      <label><span data-i18n="feedback.kind">What is it about?</span>
+        <select name="kind"></select>
+      </label>
+      <label><span data-i18n="feedback.text">Message</span>
+        <textarea name="text" rows="5" maxlength="1000" required minlength="5"></textarea>
+      </label>
+      <span class="counter" id="feedback-count">0/1000</span>
+      <!-- honeypot for bots: hidden from people and screen readers -->
+      <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="hint"><span data-i18n="feedback.privacy"></span>
+        <a href="https://github.com/alm-david/KTH-Lunch/issues/new" target="_blank" rel="noopener" data-i18n="feedback.github">Open a GitHub issue</a></p>
+      <div class="feedback-actions">
+        <button type="submit" value="cancel" formnovalidate class="secondary" data-i18n="feedback.cancel">Cancel</button>
+        <button type="submit" value="send" data-i18n="feedback.send">Send</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

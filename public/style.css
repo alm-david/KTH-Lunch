@@ -364,3 +364,22 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; 
   .today #today-date { display: none; } /* the date is less useful than the space on a phone */
   .today .clock { font-size: 1rem; }
 }
+
+/* ---------- feedback ---------- */
+.feedback-link { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; font-weight: 600; }
+.feedback { width: min(520px, calc(100vw - 24px)); border: 0; border-radius: 16px; padding: 22px; color: var(--text); box-shadow: 0 20px 60px rgb(0 0 30 / 35%); }
+.feedback::backdrop { background: rgb(0 0 40 / 45%); }
+.feedback h2 { margin: 0 0 6px; color: var(--kth-navy); font-size: 1.3rem; }
+.feedback form { display: grid; gap: 12px; }
+.feedback label { display: grid; gap: 6px; font-weight: 600; font-size: .95rem; }
+.feedback select, .feedback textarea { font: inherit; font-weight: 400; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); }
+.feedback textarea { resize: vertical; min-height: 110px; }
+.feedback select:focus-visible, .feedback textarea:focus-visible, .feedback button:focus-visible { outline: 3px solid var(--kth-light-blue); outline-offset: 1px; }
+.feedback .counter { justify-self: end; margin-top: -6px; font-size: .8rem; color: var(--muted); }
+.feedback .hint { margin: 0; font-size: .85rem; color: var(--muted); }
+.feedback .muted { margin: 0; color: var(--muted); font-size: .93rem; }
+.feedback-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.feedback-actions button { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--kth-blue); background: var(--kth-blue); color: #fff; cursor: pointer; min-height: 44px; }
+.feedback-actions button.secondary { background: #fff; color: var(--kth-blue); }
+.feedback-actions button:disabled { opacity: .6; cursor: default; }
+.hp { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

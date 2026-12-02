@@ -13,7 +13,8 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 - **Live crowd levels.** Four buttons (Quiet, Some queue, Busy, Packed) collect reports. Newer reports count more, and reports older than 45 minutes are dropped.
 - **Ratings and reviews.** Visitors post 1–5 stars and an optional short comment, anonymously.
 - **Map.** Pins are coloured by crowd level. Phones get separate List and Map tabs.
-- **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place and area. Places can be sorted by area, rating, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
+- **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place and area. Places are sorted by rating by default, or by area, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
+- **Feedback box.** Visitors can send suggestions and report wrong information. Messages are private and go only to the maintainer.
 - **English and Swedish.** Some restaurants publish their own English dish names, and those are shown in English mode. Otherwise dishes appear as the restaurant wrote them.
 - **Lightweight.** There is no build step and no framework. The site is plain HTML, CSS and JavaScript, plus a few serverless functions.
 
@@ -43,11 +44,14 @@ api/busy.js          GET  /api/busy                        crowd levels
 api/reviews.js       GET  /api/reviews[?restaurant=id]     ratings, or one place's reviews
                      POST /api/reviews {restaurant, stars, text}   post a review
                      POST /api/reviews {action: "flag", restaurant, id}   report a review
+api/feedback.js      POST /api/feedback {kind, text}       send private feedback (no GET)
 lib/restaurants.js   Facts per place: address, coordinates, weekly hours, lunch hours, prices
 lib/scrapers.js      One HTML parser per website → {week, days: {0..4: [dishes]}}
 lib/menus.js         Picks the requested day and checks the menu is for the right week
 lib/busy.js          Crowd-level maths and storage
 lib/reviews.js       Review validation, moderation and storage
+lib/feedback.js      Feedback validation and storage
+lib/guard.js         Input checks and rate limits shared by every POST endpoint
 dev-server.js        Local stand-in for Vercel
 ```
 
@@ -55,6 +59,11 @@ dev-server.js        Local stand-in for Vercel
 - **When a site changes and a parser finds nothing, the card says "Couldn't fetch the menu"** and links to the restaurant's own page. It never shows a stale or wrong menu, and it shows "not published yet" when a site still shows last week's menu.
 - **Crowd levels.** Reports are kept for 45 minutes and lose half their weight every 10 minutes. All reports live in one Redis sorted set, so reading every place costs a single command.
 - **Privacy.** Busy reports and reviews are rate-limited per visitor using a salted hash of IP address and user agent. Raw IP addresses are never stored, and the hash is never stored together with a review.
+- **Abuse protection** (`lib/guard.js`):
+  - POST endpoints accept only small JSON bodies sent with `Content-Type: application/json`, and refuse a foreign `Origin`, so other websites can't post in a visitor's name.
+  - Text is cleaned of control, bidirectional and zero-width characters. The page always inserts user text escaped, never as HTML.
+  - Rate limits apply per browser, per network address (so switching browsers doesn't help) and site-wide per hour, which also bounds database usage.
+  - Menu requests with extra URL parameters are redirected to the one cached URL, so they can't force fresh fetches from the restaurants' sites.
 - **Moderation.** Reviews are limited to 280 characters. Comments containing links or words from a short blocklist are rejected. A comment is hidden after 3 different visitors report it, although its stars still count toward the rating. Each visitor can review each place once a day.
 
 ## Running locally
@@ -68,6 +77,7 @@ npm install
 npm run dev        # http://localhost:3000
 npm test           # offline tests for parsers, crowd levels and reviews
 npm run scrape     # fetch this week's menus from the live sites and print them
+npm run feedback   # print visitor feedback from the database in .env
 ```
 
 Without any configuration the app runs fully, with busy reports and reviews kept in memory. To store them in a database, copy `.env.example` to `.env` and fill in the values:

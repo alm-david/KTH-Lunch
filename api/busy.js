@@ -1,8 +1,9 @@
 // GET  /api/busy                                  → busy level for every restaurant
 // POST /api/busy {"restaurant": "nymble", "level": 1-4} → submit a report
 
-import { clientId, getStore, LEVELS, RateLimited, summarize } from "../lib/busy.js";
-import { BY_ID, RESTAURANTS } from "../lib/restaurants.js";
+import { getStore, LEVELS, RateLimited, summarize } from "../lib/busy.js";
+import { errorResponse, enforceLimits, InputError, isRestaurant, readJson, visitor } from "../lib/guard.js";
+import { RESTAURANTS } from "../lib/restaurants.js";
 
 const IDS = RESTAURANTS.map((r) => r.id);
 
@@ -20,29 +21,28 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const noStore = { headers: { "Cache-Control": "no-store" } };
   let body;
   try {
-    body = await request.json();
-  } catch {
-    body = {};
+    body = await readJson(request, 512);
+    if (!isRestaurant(body.restaurant)) throw new InputError("unknown_restaurant");
+    if (!Number.isInteger(body.level) || !Object.hasOwn(LEVELS, body.level)) throw new InputError("invalid_level");
+  } catch (err) {
+    return errorResponse(err);
   }
-  const { restaurant, level } = body ?? {};
-  const noStore = { headers: { "Cache-Control": "no-store" } };
-  if (!BY_ID[restaurant]) return Response.json({ error: "Unknown restaurant." }, { status: 400, ...noStore });
-  if (!Number.isInteger(level) || !LEVELS[level]) {
-    return Response.json({ error: "Level must be 1–4." }, { status: 400, ...noStore });
-  }
-
-  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim()
-    || request.headers.get("x-real-ip") || "unknown";
-  const client = clientId(ip, request.headers.get("user-agent") ?? "");
+  const { restaurant, level } = body;
+  const { client, ipKey } = visitor(request);
 
   try {
+    // One report per browser per place every 2 minutes (in the store), and a
+    // per-network cap so rotating user agents can't flood one place.
+    await enforceLimits([{ key: `busy:ip:${ipKey}`, max: 40, seconds: 600 }]);
     await getStore().add(restaurant, level, client);
   } catch (err) {
+    if (err instanceof InputError) return errorResponse(err);
     if (!(err instanceof RateLimited)) throw err;
     return Response.json({
-      error: `Thanks! You can report ${BY_ID[restaurant].short} again in a couple of minutes.`,
+      error: "cooldown",
       retryAfter: err.retryAfter,
       busy: (await summaries([restaurant]))[restaurant],
     }, { status: 429, ...noStore });

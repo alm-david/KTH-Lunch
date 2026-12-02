@@ -40,7 +40,7 @@ const STRINGS = {
     "filter.none": "Nothing matches your search and filters.",
     "filter.allergenNote": "Gluten and lactose filters only show dishes that list their allergens. Always check with the staff.",
     "sort.label": "Sort",
-    "sort.default": "By area",
+    "sort.area": "By area",
     "sort.rating": "Best rated",
     "sort.quiet": "Quietest now",
     "sort.name": "Name",
@@ -121,6 +121,26 @@ const STRINGS = {
     "toast.reviewThanks": "Thanks for your review!",
     "toast.reportThanks": "Thanks, the review has been reported.",
     "review.err.invalid_stars": "Pick 1 to 5 stars first.",
+    "review.err.rate_limited": "Too many reviews from your network right now. Try again later.",
+    "review.err.too_busy": "Lots of reviews coming in right now. Please try again in a while.",
+    "feedback.open": "Suggestions or problems? Tell us",
+    "feedback.title": "Send feedback",
+    "feedback.intro": "Missing a place, wrong opening hours, a broken menu or an idea? Your message goes only to the maintainer and is never shown on the site.",
+    "feedback.kind": "What is it about?",
+    "feedback.kind.suggestion": "A suggestion",
+    "feedback.kind.wrong_info": "Wrong hours, menu or details",
+    "feedback.kind.bug": "Something doesn't work",
+    "feedback.kind.other": "Something else",
+    "feedback.text": "Message",
+    "feedback.privacy": "Please don't include personal details. If you'd like a reply, open a GitHub issue instead.",
+    "feedback.github": "Open a GitHub issue",
+    "feedback.send": "Send",
+    "feedback.cancel": "Cancel",
+    "feedback.thanks": "Thanks! Your message has been sent.",
+    "feedback.err.too_short": "Please write a little more.",
+    "feedback.err.too_long": "Please keep it under 1000 characters.",
+    "feedback.err.rate_limited": "You've sent several messages already. Try again in an hour.",
+    "feedback.err.too_busy": "Lots of messages coming in right now. Please try again later.",
     "review.err.too_long": "That's a bit long — please keep it under 280 characters.",
     "review.err.link": "Links aren't allowed in reviews.",
     "review.err.language": "Please keep it friendly — that review contains a blocked word.",
@@ -152,7 +172,7 @@ const STRINGS = {
     "filter.none": "Inget matchar din sökning och dina filter.",
     "filter.allergenNote": "Gluten- och laktosfiltren visar bara rätter som anger allergener. Fråga alltid personalen.",
     "sort.label": "Sortera",
-    "sort.default": "Per område",
+    "sort.area": "Per område",
     "sort.rating": "Bäst betyg",
     "sort.quiet": "Lugnast nu",
     "sort.name": "Namn",
@@ -233,6 +253,26 @@ const STRINGS = {
     "toast.reviewThanks": "Tack för din recension!",
     "toast.reportThanks": "Tack, recensionen är anmäld.",
     "review.err.invalid_stars": "Välj 1 till 5 stjärnor först.",
+    "review.err.rate_limited": "För många recensioner från ditt nätverk just nu. Försök igen senare.",
+    "review.err.too_busy": "Många recensioner kommer in just nu. Försök igen om en stund.",
+    "feedback.open": "Förslag eller problem? Hör av dig",
+    "feedback.title": "Skicka feedback",
+    "feedback.intro": "Saknas ett ställe, fel öppettider, en meny som inte fungerar eller en idé? Meddelandet går bara till den som sköter sidan och visas aldrig på sajten.",
+    "feedback.kind": "Vad gäller det?",
+    "feedback.kind.suggestion": "Ett förslag",
+    "feedback.kind.wrong_info": "Fel öppettider, meny eller uppgifter",
+    "feedback.kind.bug": "Något fungerar inte",
+    "feedback.kind.other": "Något annat",
+    "feedback.text": "Meddelande",
+    "feedback.privacy": "Skriv inga personuppgifter. Vill du ha svar kan du skapa ett ärende på GitHub i stället.",
+    "feedback.github": "Skapa ett ärende på GitHub",
+    "feedback.send": "Skicka",
+    "feedback.cancel": "Avbryt",
+    "feedback.thanks": "Tack! Ditt meddelande är skickat.",
+    "feedback.err.too_short": "Skriv gärna lite mer.",
+    "feedback.err.too_long": "Håll det under 1000 tecken.",
+    "feedback.err.rate_limited": "Du har redan skickat flera meddelanden. Försök igen om en timme.",
+    "feedback.err.too_busy": "Många meddelanden kommer in just nu. Försök igen senare.",
     "review.err.too_long": "Lite för långt — håll det under 280 tecken.",
     "review.err.link": "Länkar är inte tillåtna i recensioner.",
     "review.err.language": "Håll god ton — recensionen innehåller ett blockerat ord.",
@@ -570,7 +610,10 @@ async function loadRatings() {
     const res = await fetch("/api/reviews");
     if (res.ok) {
       ratings = await res.json();
-      if (menus && filters.sort === "rating") renderCards();
+      // Ratings decide the default order: sort once when they first arrive, not on every refresh.
+      const resort = filters.sort === "rating" && !loadRatings.sorted;
+      loadRatings.sorted = true;
+      if (menus && resort) renderCards();
       else renderRatings();
     }
   } catch { /* offline */ }
@@ -595,7 +638,7 @@ async function submitReview(form) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ restaurant: id, stars: draft.stars, text: draft.text, lang }),
     });
-    const body = await res.json();
+    const body = await res.json().catch(() => ({})); // e.g. a proxy's HTML error page
     if (!res.ok) return toast(t(`review.err.${body.error}`) === `review.err.${body.error}` ? t("toast.error") : t(`review.err.${body.error}`));
     delete drafts[id];
     ratings[id] = body.rating;
@@ -658,7 +701,7 @@ const AREAS = {
 
 function renderCards() {
   let lastArea = null;
-  const byArea = filters.sort === "default";
+  const byArea = filters.sort === "area";
   document.getElementById("cards").innerHTML = sortedRestaurants().map((r) => {
     const heading = byArea && r.area !== lastArea && AREAS[r.area] ? `<h2 class="area-title">${esc(loc(AREAS[r.area]))}</h2>` : "";
     lastArea = r.area;
@@ -946,6 +989,7 @@ document.addEventListener("click", (e) => {
   const fc = e.target.closest("[data-filter]");
   if (fc) return toggleFilter(fc.dataset.filter);
   if (e.target.closest("#clear-filters")) return clearFilters();
+  if (e.target.closest("[data-feedback]")) return openFeedback();
   if (e.target.closest("#clear-search")) { searchInput.value = ""; filters.q = ""; saveFilters(); applyFilters(); searchInput.focus(); }
 });
 
@@ -964,11 +1008,13 @@ const LACTOSE = /laktos|mjölk/i;
 /** Lowercase without accents, so "kottbullar" finds "köttbullar". */
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-const FILTER_DEFAULTS = { open: false, veg: false, menu: false, noGluten: false, noLactose: false, types: [], areas: [], sort: "default" };
+const SORTS = ["rating", "area", "quiet", "name"];
+const FILTER_DEFAULTS = { open: false, veg: false, menu: false, noGluten: false, noLactose: false, types: [], areas: [], sort: "rating" };
 const filters = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem("filters") ?? "{}"); } catch { /* storage blocked or bad JSON */ }
   const f = { ...FILTER_DEFAULTS, ...saved, q: new URLSearchParams(location.search).get("q") ?? "" };
+  if (!SORTS.includes(f.sort)) f.sort = FILTER_DEFAULTS.sort; // "default" was the old name for "area"
   // Older versions stored these two on their own.
   try {
     if (localStorage.getItem("vegOnly") === "1") f.veg = true;
@@ -1061,6 +1107,7 @@ function sortedRestaurants() {
   const name = (r) => r.name.replace(/^restaurang\s+/i, "");
   switch (filters.sort) {
     case "rating":
+      // Unrated places last; ties keep the area order (sort is stable).
       return rs.sort((a, b) => (ratings[b.id]?.avg ?? -1) - (ratings[a.id]?.avg ?? -1)
         || (ratings[b.id]?.count ?? 0) - (ratings[a.id]?.count ?? 0));
     case "quiet": {
@@ -1070,7 +1117,7 @@ function sortedRestaurants() {
     case "name":
       return rs.sort((a, b) => name(a).localeCompare(name(b), "sv"));
     default:
-      return rs; // campus first, then Valhallavägen, as listed in lib/restaurants.js
+      return rs; // "area": campus first, then Valhallavägen, as listed in lib/restaurants.js
   }
 }
 
@@ -1105,7 +1152,7 @@ function applyFilters() {
     let next = h.nextElementSibling;
     let any = false;
     while (next && !next.classList.contains("area-title")) { if (next.matches(".card:not([hidden])")) any = true; next = next.nextElementSibling; }
-    h.hidden = !any || filters.sort !== "default";
+    h.hidden = !any || filters.sort !== "area";
   });
   const total = menus.restaurants.length;
   document.getElementById("result-count").textContent = shown === total
@@ -1137,7 +1184,7 @@ function renderFilterChips() {
   document.getElementById("filter-chips").innerHTML = FILTER_CHIPS.map(([key, label]) =>
     `<button type="button" class="fchip" data-filter="${key}" aria-pressed="${chipOn(key)}">${esc(label())}</button>`).join("");
   const sort = document.getElementById("sort");
-  sort.innerHTML = ["default", "rating", "quiet", "name"].map((k) =>
+  sort.innerHTML = SORTS.map((k) =>
     `<option value="${k}" ${filters.sort === k ? "selected" : ""}>${esc(t(`sort.${k}`))}</option>`).join("");
   document.getElementById("q").placeholder = t("filter.search");
   const note = document.getElementById("filter-note");
@@ -1176,6 +1223,51 @@ document.getElementById("sort").addEventListener("change", (e) => {
   saveFilters();
   renderCards();
 });
+/* ---------- feedback ---------- */
+const feedbackDialog = document.getElementById("feedback");
+const feedbackForm = document.getElementById("feedback-form");
+
+function openFeedback() {
+  const kinds = ["suggestion", "wrong_info", "bug", "other"];
+  const select = feedbackForm.elements.kind;
+  const current = select.value || "suggestion";
+  select.innerHTML = kinds.map((k) => `<option value="${k}" ${k === current ? "selected" : ""}>${esc(t(`feedback.kind.${k}`))}</option>`).join("");
+  feedbackDialog.showModal();
+  feedbackForm.elements.text.focus();
+}
+
+feedbackForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (e.submitter?.value === "cancel") return feedbackDialog.close();
+  const f = feedbackForm.elements;
+  const button = feedbackForm.querySelector('button[value="send"]');
+  button.disabled = true;
+  try {
+    const res = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: f.kind.value, text: f.text.value, lang, website: f.website.value }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const key = `feedback.err.${body.error}`;
+      return toast(t(key) === key ? t("toast.error") : t(key));
+    }
+    feedbackForm.reset();
+    feedbackDialog.close();
+    toast(t("feedback.thanks"));
+  } catch {
+    toast(t("toast.offline"));
+  } finally {
+    button.disabled = false;
+  }
+});
+feedbackForm.elements.text.addEventListener("input", (e) => {
+  document.getElementById("feedback-count").textContent = `${e.target.value.length}/1000`;
+});
+// Clicking the backdrop closes the dialog.
+feedbackDialog.addEventListener("click", (e) => { if (e.target === feedbackDialog) feedbackDialog.close(); });
+
 // "/" jumps to the search box, as on many sites.
 document.addEventListener("keydown", (e) => {
   if (e.key === "/" && !e.target.closest("input, textarea, select")) { e.preventDefault(); searchInput.focus(); }
