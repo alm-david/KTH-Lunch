@@ -1,0 +1,19 @@
+// `npm run scrape` → print this week's scraped menus, to check the parsers against the live sites.
+import { RESTAURANTS } from "../lib/restaurants.js";
+import { fetchWeekMenu, WEEKDAYS_SV } from "../lib/scrapers.js";
+
+for (const r of RESTAURANTS) {
+  console.log(`\n=== ${r.name}`);
+  try {
+    const { week, days } = await fetchWeekMenu(r);
+    console.log(`week ${week}`);
+    for (const [day, dishes] of Object.entries(days)) {
+      console.log(` ${WEEKDAYS_SV[day]}`);
+      for (const d of dishes) {
+        console.log(`   • ${d.category ? `[${d.category}] ` : ""}${d.title}${d.description ? ` (${d.description})` : ""}${d.veg ? " 🌱" : ""}`);
+      }
+    }
+  } catch (err) {
+    console.log("ERROR:", err.message);
+  }
+}

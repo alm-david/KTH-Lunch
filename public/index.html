@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KTH Lunch</title>
+  <meta name="description" content="Today's lunch menus and how busy the restaurants are on KTH campus.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23004791'/><path d='M11 7v8a3 3 0 0 0 2 2.8V25h2v-7.2A3 3 0 0 0 17 15V7h-1.5v6h-1V7h-1v6h-1V7zM20 7c-1.7 0-3 2.5-3 6v3h2v9h2V7z' fill='white'/></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M11 7v8a3 3 0 0 0 2 2.8V25h2v-7.2A3 3 0 0 0 17 15V7h-1.5v6h-1V7h-1v6h-1V7zM20 7c-1.7 0-3 2.5-3 6v3h2v9h2V7z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text">KTH <strong>Lunch</strong></span>
+      </a>
+      <div class="today">
+        <span id="today-date">Today</span>
+        <span class="clock" id="clock"></span>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <h1>What's for lunch on campus?</h1>
+      <p class="lede">Today's menus from the restaurants at KTH Valhallavägen, plus live crowd reports from people standing in line. Seen the queue? Tap a button below to tell everyone else.</p>
+      <div class="stats" id="stats" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <main class="wrap layout">
+    <section class="cards-col" aria-label="Restaurants">
+      <div class="toolbar">
+        <label class="toggle">
+          <input type="checkbox" id="veg-only">
+          <span class="toggle-track" aria-hidden="true"></span>
+          Vegetarian dishes only
+        </label>
+        <span class="updated" id="updated"></span>
+      </div>
+      <div id="cards" class="cards">
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+      </div>
+    </section>
+
+    <aside class="map-col" aria-label="Map of campus restaurants">
+      <div class="map-card">
+        <div id="map" role="region" aria-label="Map"></div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Menus are collected automatically from each restaurant's website and may contain mistakes — check allergens with the staff.
+        Crowd levels are anonymous reports from visitors over the last 45 minutes.</p>
+      <p>An independent student project; not affiliated with KTH or the restaurants. Map data © OpenStreetMap contributors.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

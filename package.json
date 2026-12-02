@@ -1,0 +1,16 @@
+{
+  "name": "kth-lunch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Today's lunch menus and crowd levels on KTH campus",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "test": "node --test test/",
+    "scrape": "node scripts/scrape.js"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.35.0",
+    "cheerio": "^1.1.0"
+  }
+}
