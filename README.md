@@ -13,6 +13,7 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 - **Live crowd levels.** Four buttons (Quiet, Some queue, Busy, Packed) collect reports. Newer reports count more, and reports older than 45 minutes are dropped.
 - **Ratings and reviews.** Visitors post 1–5 stars and an optional short comment, anonymously.
 - **Walking distance.** Every place shows how far it is to walk from KTH Entré, with a link to the walking route in Google Maps. Distances follow footpaths in OpenStreetMap. Places can be sorted by distance.
+- **Microwaves.** A filter shows the 8 microwave spots that [KTH lists](https://www.kth.se/en/student/kontakt/campus/pa-campus-1.1029956) as open to all students, with floor, room and walking distance. KTH doesn't publish how many microwaves each spot has.
 - **Map.** Pins are coloured by crowd level. Phones get separate List and Map tabs.
 - **Compact list.** Each place starts collapsed to one line with its crowd level and number of dishes. Tap it to see the menu, hours and reviews. A search opens the places whose dishes match.
 - **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place and area. Places are sorted by rating by default, or by distance, area, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
@@ -53,6 +54,7 @@ lib/menus.js         Picks the requested day and checks the menu is for the righ
 lib/busy.js          Crowd-level maths and storage
 lib/reviews.js       Review validation, moderation and storage
 lib/feedback.js      Feedback validation and storage
+lib/microwaves.js    Public microwave spots on campus (from KTH's student pages)
 lib/guard.js         Input checks and rate limits shared by every POST endpoint
 dev-server.js        Local stand-in for Vercel
 ```
@@ -115,7 +117,7 @@ Issues and pull requests are welcome, especially for:
   - Set `scraper: null` if the place publishes no daily menu.
   - Otherwise add a parser to `SCRAPERS` in `lib/scrapers.js`, with a test that uses a trimmed copy of the page's HTML.
   - Take coordinates from [OpenStreetMap](https://www.openstreetmap.org).
-  - Run `npm run walking` and paste its output over the `WALK` table in `lib/restaurants.js`.
+  - Run `npm run walking` and paste its output over the `WALK` table in `lib/restaurants.js` (microwave spots keep theirs in `lib/microwaves.js`).
 - **Opening hours** that have changed. Please link the source in the pull request.
 - **Translations and text.** All interface text is in `STRINGS` in `public/app.js`.
 

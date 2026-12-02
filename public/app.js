@@ -33,6 +33,11 @@ const STRINGS = {
     "filter.restaurants": "Restaurants",
     "filter.cafes": "Cafés",
     "filter.fastfood": "Pizza & kebab",
+    "filter.microwaves": "Microwaves",
+    "filter.mwCount": (n) => ` · ${n} microwave ${n === 1 ? "spot" : "spots"}`,
+    "mw.title": "Microwaves for students",
+    "mw.intro": "KTH lists these microwave ovens as open to all students. It doesn't say how many there are in each place. Many chapter halls (sektionslokaler) also have microwaves for their members.",
+    "mw.source": "Source: KTH ↗",
     "filter.campus": "On campus",
     "filter.valhallavagen": "Valhallavägen",
     "filter.count": "{n} of {total} places",
@@ -181,6 +186,11 @@ const STRINGS = {
     "filter.restaurants": "Restauranger",
     "filter.cafes": "Kaféer",
     "filter.fastfood": "Pizza & kebab",
+    "filter.microwaves": "Mikrovågsugnar",
+    "filter.mwCount": (n) => ` · ${n} ${n === 1 ? "plats" : "platser"} med mikro`,
+    "mw.title": "Mikrovågsugnar för studenter",
+    "mw.intro": "Enligt KTH får alla studenter använda de här mikrovågsugnarna. KTH anger inte hur många det finns på varje plats. Många sektionslokaler har också mikrovågsugnar för sina medlemmar.",
+    "mw.source": "Källa: KTH ↗",
     "filter.campus": "På campus",
     "filter.valhallavagen": "Valhallavägen",
     "filter.count": "{n} av {total} ställen",
@@ -732,6 +742,36 @@ const AREAS = {
   valhallavagen: { en: "On Valhallavägen, next to campus", sv: "På Valhallavägen, intill campus" },
 };
 
+function microwaveCard(m) {
+  return `
+    <article class="card mw-card" id="${esc(m.id)}" data-mw="${esc(m.id)}">
+      <div class="mw-head">
+        <div>
+          <h3>${esc(loc(m.name))}</h3>
+          <p class="addr">${esc(loc(m.floor))} · ${esc(m.address)} ·
+            <button type="button" data-focus="${esc(m.id)}">${esc(t("card.showMap"))}</button></p>
+          ${walkLine(m)}
+          ${m.note ? `<p class="mw-note">${esc(loc(m.note))}</p>` : ""}
+        </div>
+        <span class="mw-icon" aria-hidden="true">${MW_SVG}</span>
+      </div>
+    </article>`;
+}
+
+const MW_SVG = `<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><rect x="5.5" y="8" width="10" height="8" rx="1"/><path d="M18.5 8.5v1M18.5 12v3.5"/></svg>`;
+
+function microwaveSection() {
+  const mw = menus.microwaves;
+  if (!mw?.places.length) return "";
+  const places = [...mw.places].sort((a, b) => a.walk.meters - b.walk.meters);
+  return `
+    <section class="mw-section" id="mw-section" hidden>
+      <h2 class="mw-title">${esc(t("mw.title"))}</h2>
+      <p class="mw-intro">${esc(t("mw.intro"))} <a href="${esc(loc(mw.source))}" target="_blank" rel="noopener">${esc(t("mw.source"))}</a></p>
+      ${places.map(microwaveCard).join("")}
+    </section>`;
+}
+
 function renderCards() {
   let lastArea = null;
   const byArea = filters.sort === "area";
@@ -739,7 +779,7 @@ function renderCards() {
     const heading = byArea && r.area !== lastArea && AREAS[r.area] ? `<h2 class="area-title">${esc(loc(AREAS[r.area]))}</h2>` : "";
     lastArea = r.area;
     return heading + card(r);
-  }).join("");
+  }).join("") + microwaveSection();
   renderChips();
   applyFilters();
 }
@@ -779,9 +819,10 @@ const routeUrl = (r) => `https://www.google.com/maps/dir/?api=1&origin=${ENTRE}&
 
 function walkLine(r) {
   if (!r.walk) return "";
-  const text = r.walk.meters <= 50 ? t("walk.inside") : t("walk.text", { min: r.walk.minutes, m: r.walk.meters });
+  const inside = r.id === "entre";
+  const text = inside ? t("walk.inside") : t("walk.text", { min: r.walk.minutes, m: r.walk.meters });
   return `<p class="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m9 21 2.5-6.5L14 17v4M7.5 12.5 9 9l4-1.5 2.5 3 2.5 1M11.5 14.5 13 8"/></svg>
-    <span>${esc(text)}</span>${r.walk.meters > 50 ? ` · <a href="${esc(routeUrl(r))}" target="_blank" rel="noopener" aria-label="${esc(t("walk.routeLabel", { name: r.name }))}">${esc(t("walk.route"))}</a>` : ""}</p>`;
+    <span>${esc(text)}</span>${inside ? "" : ` · <a href="${esc(routeUrl(r))}" target="_blank" rel="noopener" aria-label="${esc(t("walk.routeLabel", { name: loc(r.name) }))}">${esc(t("walk.route"))}</a>`}</p>`;
 }
 
 const miniBusy = (b) =>
@@ -963,6 +1004,12 @@ function renderMap() {
   for (const r of menus.restaurants) {
     if (markers[r.id]) markers[r.id].setIcon(pinIcon(r));
     else markers[r.id] = L.marker([r.lat, r.lng], { icon: pinIcon(r), title: r.name, alt: r.name, zIndexOffset: r.menu.status === "none" ? 0 : 1000 }).addTo(map).bindPopup(() => popupHtml(r)); // content built when opened
+  }
+  for (const m of menus.microwaves?.places ?? []) {
+    markers[m.id] ??= L.marker([m.lat, m.lng], {
+      icon: L.divIcon({ className: "", html: `<div class="mw-pin">${MW_SVG}</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -13] }),
+      title: loc(m.name), alt: loc(m.name),
+    }).bindPopup(() => `<div class="popup"><h3>${esc(loc(m.name))}</h3><p>${esc(loc(m.floor))} · ${esc(m.address)}</p>${walkLine(m)}</div>`);
   }
   applyFilters();
   if (!renderMap.fitted && isMapVisible()) {
@@ -1204,6 +1251,17 @@ function evaluate() {
   return result;
 }
 
+const mwText = (m) => norm([m.name.en, m.name.sv, m.floor.en, m.floor.sv, m.address, "microwave mikrovågsugn mikro"].join(" "));
+
+/** Microwave spots show only when their chip is on, and never with menu filters. */
+function microwaveVisible(m) {
+  if (!filters.types.includes("microwave")) return false;
+  if (filters.menu || dishFiltersOn()) return false;
+  if (filters.areas.length && !filters.areas.includes("campus")) return false;
+  const text = mwText(m);
+  return norm(filters.q).split(/\s+/).filter(Boolean).every((term) => text.includes(term));
+}
+
 /** Wrap the search terms in <mark>, on escaped text. */
 function highlight(text) {
   const terms = norm(filters.q).split(/\s+/).filter(Boolean);
@@ -1283,6 +1341,22 @@ function applyFilters() {
       if (!show && map.hasLayer(m)) m.remove();
     }
   }
+  let mwShown = 0;
+  for (const m of menus.microwaves?.places ?? []) {
+    const el = document.getElementById(m.id);
+    if (!el) continue;
+    const show = microwaveVisible(m);
+    el.hidden = !show;
+    if (show) mwShown++;
+    el.querySelector("h3").innerHTML = highlight(loc(m.name));
+    const mk = markers[m.id];
+    if (mk && map) {
+      if (show && !map.hasLayer(mk)) mk.addTo(map);
+      if (!show && map.hasLayer(mk)) mk.remove();
+    }
+  }
+  const section = document.getElementById("mw-section");
+  if (section) section.hidden = !mwShown;
   // Area headings only make sense in the default order, and only above visible cards.
   document.querySelectorAll(".area-title").forEach((h) => {
     let next = h.nextElementSibling;
@@ -1291,10 +1365,12 @@ function applyFilters() {
     h.hidden = !any || filters.sort !== "area";
   });
   const total = menus.restaurants.length;
-  document.getElementById("result-count").textContent = shown === total
-    ? t("filter.countAll", { n: total })
-    : t("filter.count", { n: shown, total });
-  document.getElementById("no-results").hidden = shown > 0;
+  const onlyMicrowaves = filters.types.length === 1 && filters.types[0] === "microwave";
+  const placesText = shown === total ? t("filter.countAll", { n: total }) : t("filter.count", { n: shown, total });
+  document.getElementById("result-count").textContent = onlyMicrowaves && mwShown
+    ? t("filter.mwCount")(mwShown).replace(/^ · /, "")
+    : placesText + (mwShown ? t("filter.mwCount")(mwShown) : "");
+  document.getElementById("no-results").hidden = shown + mwShown > 0;
   document.getElementById("clear-filters").hidden = !anyFilterOn();
   renderExpandAll();
 }
@@ -1308,6 +1384,7 @@ const FILTER_CHIPS = [
   ["types:restaurant", () => t("filter.restaurants")],
   ["types:cafe", () => t("filter.cafes")],
   ["types:fastfood", () => t("filter.fastfood")],
+  ["types:microwave", () => t("filter.microwaves")],
   ["areas:campus", () => t("filter.campus")],
   ["areas:valhallavagen", () => t("filter.valhallavagen")],
 ];

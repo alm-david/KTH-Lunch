@@ -166,7 +166,8 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; 
 .walk svg circle { fill: currentColor; stroke: none; }
 .walk a { color: var(--kth-blue); font-weight: 600; text-underline-offset: 2px; }
 .walk a:focus-visible { outline: 2px solid var(--kth-light-blue); border-radius: 3px; }
-.popup .walk { margin: 6px 0; }
+.leaflet-popup-content .popup .walk { display: block; margin: 6px 0; }
+.leaflet-popup-content .popup .walk svg { display: inline; width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 .addr button:focus-visible { outline: 2px solid var(--kth-light-blue); border-radius: 3px; }
 
 .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
@@ -409,3 +410,18 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; 
 .card.is-open .card-toggle { background: #fff; border-top-color: var(--line); color: var(--muted); }
 .card.is-open .card-toggle svg { transform: rotate(180deg); }
 @media (max-width: 600px) { .card-summary { margin: -2px 14px 10px; } }
+
+/* ---------- microwaves ---------- */
+.mw-section { display: grid; gap: 12px; }
+.mw-title { margin: 14px 2px 0; font-size: .85rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mw-intro { margin: 0 2px; color: var(--muted); font-size: .9rem; }
+.mw-intro a { color: var(--kth-blue); font-weight: 600; }
+.mw-card { border-top: 0; }
+.mw-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 20px 16px; border-top: 5px solid var(--kth-sand); }
+.mw-head h3 { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--kth-navy); }
+.mw-note { margin: 6px 0 0; font-size: .85rem; color: #7a5a00; }
+.mw-icon svg, .mw-pin svg { width: 26px; height: 26px; fill: none; stroke: var(--kth-navy); stroke-width: 1.6; stroke-linecap: round; }
+.mw-icon { flex: none; padding: 6px; border-radius: 10px; background: var(--kth-sand-light); }
+.mw-pin { width: 26px; height: 26px; border-radius: 7px; background: #fff; border: 2px solid var(--kth-navy); display: grid; place-items: center; box-shadow: 0 1px 4px rgb(0 0 0 / 30%); }
+.mw-pin svg { width: 18px; height: 18px; }
+@media (max-width: 600px) { .mw-head { padding: 12px 14px 14px; } }
