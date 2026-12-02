@@ -56,21 +56,23 @@
   <main class="wrap layout">
     <section class="cards-col" aria-label="Restaurants">
       <nav class="days" id="days" aria-label="Day"></nav>
-      <div class="toolbar">
-        <div class="filters">
-          <label class="toggle">
-            <input type="checkbox" id="open-only">
-            <span class="toggle-track" aria-hidden="true"></span>
-            <span data-i18n="toolbar.open">Open now only</span>
-          </label>
-          <label class="toggle">
-            <input type="checkbox" id="veg-only">
-            <span class="toggle-track" aria-hidden="true"></span>
-            <span data-i18n="toolbar.veg">Vegetarian dishes only</span>
-          </label>
+      <div class="finder" role="search">
+        <div class="search">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="q" autocomplete="off" spellcheck="false" enterkeyhint="search"
+                 placeholder="Search places and dishes" aria-label="Search places and dishes" data-i18n-aria="filter.search">
+          <button type="button" id="clear-search" class="clear-search" data-i18n-aria="filter.clearSearch" aria-label="Clear search">×</button>
         </div>
-        <span class="updated" id="updated"></span>
+        <div class="filter-chips" id="filter-chips"></div>
+        <p class="filter-note" id="filter-note" hidden></p>
+        <div class="toolbar">
+          <span class="result-count" id="result-count" aria-live="polite"></span>
+          <button type="button" class="link-btn" id="clear-filters" hidden data-i18n="filter.clear">Clear filters</button>
+          <label class="sort"><span data-i18n="sort.label">Sort</span> <select id="sort"></select></label>
+          <span class="updated" id="updated"></span>
+        </div>
       </div>
+      <p class="no-results" id="no-results" hidden data-i18n="filter.none">Nothing matches your search and filters.</p>
       <div id="cards" class="cards">
         <div class="card skeleton"></div>
         <div class="card skeleton"></div>

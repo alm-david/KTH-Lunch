@@ -21,8 +21,29 @@ const STRINGS = {
     "page.title": "KTH Lunch",
     "hero.title": "What's for lunch on campus?",
     "hero.lede": "Today's menus and opening hours for the restaurants and cafés at KTH Valhallavägen, plus live crowd reports from people standing in line. Seen the queue? Tap a button to tell everyone else.",
-    "toolbar.veg": "Vegetarian dishes only",
-    "toolbar.open": "Open now only",
+    "filter.search": "Search places and dishes",
+    "filter.clearSearch": "Clear search",
+    "filter.open": "Open now",
+    "filter.openDay": "Open that day",
+    "filter.veg": "Vegetarian",
+    "filter.noGluten": "No gluten",
+    "filter.noLactose": "No lactose",
+    "filter.menu": "Has a menu",
+    "filter.restaurants": "Restaurants",
+    "filter.cafes": "Cafés",
+    "filter.fastfood": "Pizza & kebab",
+    "filter.campus": "On campus",
+    "filter.valhallavagen": "Valhallavägen",
+    "filter.count": "{n} of {total} places",
+    "filter.countAll": "{n} places",
+    "filter.clear": "Clear filters",
+    "filter.none": "Nothing matches your search and filters.",
+    "filter.allergenNote": "Gluten and lactose filters only show dishes that list their allergens. Always check with the staff.",
+    "sort.label": "Sort",
+    "sort.default": "By area",
+    "sort.rating": "Best rated",
+    "sort.quiet": "Quietest now",
+    "sort.name": "Name",
     "tabs.list": "List",
     "tabs.map": "Map",
     "updated": "Menus checked {time}",
@@ -53,7 +74,6 @@ const STRINGS = {
     "menu.oldWeek": "This week's menu isn't published yet (the site still shows week {week}).",
     "menu.notPublished": "Today's menu hasn't been published yet.",
     "menu.checkSite": "Check their site",
-    "menu.noVeg": "No vegetarian dish found on today's menu.",
     "dish.veg": "Veg",
     "dish.vegHint": "Detected from the menu text",
     "dish.contains": "Contains: {list}",
@@ -75,9 +95,6 @@ const STRINGS = {
     "load.error": "Couldn't load the menus. Try reloading the page in a moment.",
     "footer.1": "Menus are collected automatically from each restaurant's website and may contain mistakes — check allergens with the staff. Opening hours can change during holidays and summer. Crowd levels are anonymous reports from visitors over the last 45 minutes.",
     "footer.2": "An independent student project; not affiliated with KTH, THS or the restaurants. Map data © OpenStreetMap contributors.",
-    "nothingOpen": "Nothing is open right now.",
-    "nothingOpenDay": "Nothing is open that day.",
-    "toolbar.openDay": "Open that day only",
     "days.label": "Show menus for",
     "days.today": "Today",
     "days.nextWeek": "Next week",
@@ -116,8 +133,29 @@ const STRINGS = {
     "page.title": "KTH Lunch",
     "hero.title": "Vad blir det till lunch på campus?",
     "hero.lede": "Dagens menyer och öppettider för restaurangerna och kaféerna på KTH Valhallavägen, plus rapporter i realtid om hur långa köerna är. Står du i kön? Tryck på en knapp och berätta för andra.",
-    "toolbar.veg": "Bara vegetariska rätter",
-    "toolbar.open": "Bara öppet nu",
+    "filter.search": "Sök ställen och rätter",
+    "filter.clearSearch": "Rensa sökningen",
+    "filter.open": "Öppet nu",
+    "filter.openDay": "Öppet den dagen",
+    "filter.veg": "Vegetariskt",
+    "filter.noGluten": "Glutenfritt",
+    "filter.noLactose": "Laktosfritt",
+    "filter.menu": "Har meny",
+    "filter.restaurants": "Restauranger",
+    "filter.cafes": "Kaféer",
+    "filter.fastfood": "Pizza & kebab",
+    "filter.campus": "På campus",
+    "filter.valhallavagen": "Valhallavägen",
+    "filter.count": "{n} av {total} ställen",
+    "filter.countAll": "{n} ställen",
+    "filter.clear": "Rensa filter",
+    "filter.none": "Inget matchar din sökning och dina filter.",
+    "filter.allergenNote": "Gluten- och laktosfiltren visar bara rätter som anger allergener. Fråga alltid personalen.",
+    "sort.label": "Sortera",
+    "sort.default": "Per område",
+    "sort.rating": "Bäst betyg",
+    "sort.quiet": "Lugnast nu",
+    "sort.name": "Namn",
     "tabs.list": "Lista",
     "tabs.map": "Karta",
     "updated": "Menyer hämtade {time}",
@@ -148,7 +186,6 @@ const STRINGS = {
     "menu.oldWeek": "Veckans meny är inte publicerad än (sidan visar fortfarande vecka {week}).",
     "menu.notPublished": "Dagens meny är inte publicerad än.",
     "menu.checkSite": "Kolla deras sida",
-    "menu.noVeg": "Ingen vegetarisk rätt hittades på dagens meny.",
     "dish.veg": "Vego",
     "dish.vegHint": "Upptäckt utifrån menytexten",
     "dish.contains": "Innehåller: {list}",
@@ -170,9 +207,6 @@ const STRINGS = {
     "load.error": "Kunde inte ladda menyerna. Försök ladda om sidan om en stund.",
     "footer.1": "Menyerna hämtas automatiskt från restaurangernas webbplatser och kan innehålla fel — fråga personalen om allergener. Öppettiderna kan ändras under helger och sommar. Köläget bygger på anonyma rapporter från besökare de senaste 45 minuterna.",
     "footer.2": "Ett fristående studentprojekt utan koppling till KTH, THS eller restaurangerna. Kartdata © OpenStreetMaps bidragsgivare.",
-    "nothingOpen": "Inget är öppet just nu.",
-    "nothingOpenDay": "Inget är öppet den dagen.",
-    "toolbar.openDay": "Bara öppet den dagen",
     "days.label": "Visa menyer för",
     "days.today": "I dag",
     "days.nextWeek": "Nästa vecka",
@@ -232,6 +266,7 @@ function applyStaticText() {
   document.documentElement.lang = lang;
   document.title = t("page.title");
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
 }
 
@@ -385,7 +420,7 @@ function busyBlock(b) {
     </div>`;
 }
 
-function dishItem(dish) {
+function dishItem(dish, index) {
   // Some restaurants publish their own English text; otherwise dishes stay in Swedish.
   const d = lang === "en" && dish.en ? { ...dish, ...dish.en } : dish;
   const tags = [
@@ -393,10 +428,10 @@ function dishItem(dish) {
     d.veg ? `<span class="tag veg" title="${esc(t("dish.vegHint"))}">${esc(t("dish.veg"))}</span>` : "",
   ].join("");
   return `
-    <li class="dish ${d.veg ? "is-veg" : ""}">
+    <li class="dish ${d.veg ? "is-veg" : ""}" data-dish="${index}">
       ${tags ? `<div class="tags">${tags}</div>` : ""}
       <div class="dish-top">
-        <span class="dish-title">${esc(d.title)}</span>
+        <span class="dish-title" data-text="${esc(d.title)}">${esc(d.title)}</span>
         ${d.price ? `<span class="dish-price">${esc(d.price)}</span>` : ""}
       </div>
       ${d.description ? `<span class="dish-desc">${esc(d.description)}</span>` : ""}
@@ -413,8 +448,7 @@ function menuBlock(r) {
   const m = r.menu;
   let body;
   if (m.status === "ok") {
-    body = `<ul class="dishes">${m.dishes.map(dishItem).join("")}</ul>
-       <p class="no-veg">${esc(t("menu.noVeg"))}</p>`;
+    body = `<ul class="dishes">${m.dishes.map(dishItem).join("")}</ul>`;
   } else if (m.status === "none") {
     body = `<p class="menu-none">${esc(t("menu.none"))}</p>`;
   } else {
@@ -534,7 +568,11 @@ function renderRatings() {
 async function loadRatings() {
   try {
     const res = await fetch("/api/reviews");
-    if (res.ok) { ratings = await res.json(); renderRatings(); }
+    if (res.ok) {
+      ratings = await res.json();
+      if (menus && filters.sort === "rating") renderCards();
+      else renderRatings();
+    }
   } catch { /* offline */ }
 }
 
@@ -620,12 +658,14 @@ const AREAS = {
 
 function renderCards() {
   let lastArea = null;
-  document.getElementById("cards").innerHTML = menus.restaurants.map((r) => {
-    const heading = r.area !== lastArea && AREAS[r.area] ? `<h2 class="area-title">${esc(loc(AREAS[r.area]))}</h2>` : "";
+  const byArea = filters.sort === "default";
+  document.getElementById("cards").innerHTML = sortedRestaurants().map((r) => {
+    const heading = byArea && r.area !== lastArea && AREAS[r.area] ? `<h2 class="area-title">${esc(loc(AREAS[r.area]))}</h2>` : "";
     lastArea = r.area;
     return heading + card(r);
-  }).join("") + `<p class="nothing-open">${esc(t(isOtherDay() ? "nothingOpenDay" : "nothingOpen"))}</p>`;
+  }).join("");
   renderChips();
+  applyFilters();
 }
 
 function card(r) {
@@ -655,6 +695,7 @@ function renderChips() {
     if (el) el.innerHTML = `<span class="chip ${s.cls}">${esc(s.text)}</span>`;
     document.querySelector(`[data-card="${CSS.escape(r.id)}"]`)?.classList.toggle("is-closed", !s.isOpen);
   }
+  if (filters.open) applyFilters(); // places open and close as time passes
 }
 
 function renderStats() {
@@ -681,8 +722,6 @@ function renderStats() {
 }
 
 function renderHeader() {
-  document.querySelector('[data-i18n="toolbar.open"], [data-i18n="toolbar.openDay"]')
-    ?.setAttribute("data-i18n", isOtherDay() ? "toolbar.openDay" : "toolbar.open");
   applyStaticText();
   const d = new Date(`${menus.date}T12:00:00Z`);
   const date = d.toLocaleDateString(lang === "sv" ? "sv-SE" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -765,6 +804,7 @@ function renderMap() {
     if (markers[r.id]) markers[r.id].setIcon(pinIcon(r));
     else markers[r.id] = L.marker([r.lat, r.lng], { icon: pinIcon(r), title: r.name, alt: r.name, zIndexOffset: r.menu.status === "none" ? 0 : 1000 }).addTo(map).bindPopup(() => popupHtml(r)); // content built when opened
   }
+  applyFilters();
   if (!renderMap.fitted && isMapVisible()) {
     fitMap();
     renderMap.fitted = true;
@@ -831,6 +871,8 @@ async function loadBusy() {
       if (Date.now() - (loadBusy.sentAt?.[id] ?? 0) > 15_000) applyBusy(id, s);
     }
     if (menus) renderStats();
+    // Sort once when the first crowd data arrives; later polls don't reorder cards under your thumb.
+    if (filters.sort === "quiet" && !loadBusy.sorted) { loadBusy.sorted = true; if (menus) renderCards(); }
   } catch { /* offline: try again next tick */ }
 }
 loadBusy.sentAt = {};
@@ -879,11 +921,7 @@ function gotoCard(id) {
   if (mobileQuery.matches) setView("list");
   const card = document.getElementById(`r-${id}`);
   if (!card) return;
-  // Showing a closed place's card even when "open now only" hides it.
-  if (card.classList.contains("is-closed") && openToggle.checked) {
-    openToggle.checked = false;
-    applyFilters();
-  }
+  if (card.hidden) clearFilters(); // the map can link to a place the filters hide
   card.scrollIntoView({ behavior: "smooth", block: "start" });
   card.classList.add("flash");
   setTimeout(() => card.classList.remove("flash"), 1600);
@@ -905,26 +943,243 @@ document.addEventListener("click", (e) => {
   if (l) return setLang(l.dataset.lang);
   const day = e.target.closest("[data-date]");
   if (day) return chooseDate(day.dataset.date);
+  const fc = e.target.closest("[data-filter]");
+  if (fc) return toggleFilter(fc.dataset.filter);
+  if (e.target.closest("#clear-filters")) return clearFilters();
+  if (e.target.closest("#clear-search")) { searchInput.value = ""; filters.q = ""; saveFilters(); applyFilters(); searchInput.focus(); }
 });
 
-const vegToggle = document.getElementById("veg-only");
-const openToggle = document.getElementById("open-only");
-try {
-  vegToggle.checked = localStorage.getItem("vegOnly") === "1";
-  openToggle.checked = localStorage.getItem("openOnly") === "1";
-} catch { /* storage blocked */ }
-function applyFilters() {
-  const cards = document.getElementById("cards");
-  cards.classList.toggle("hide-meat", vegToggle.checked);
-  cards.classList.toggle("open-only", openToggle.checked);
+/* ---------- search, filters & sorting ---------- */
+// All client-side: the page already has every place and today's dishes.
+
+const KIND_GROUP = {
+  "Restaurant": "restaurant", "Lunch buffet": "restaurant", "Korean restaurant": "restaurant", "Bar & restaurant": "restaurant",
+  "Café": "cafe", "Bakery & café": "cafe",
+  "Pizzeria": "fastfood", "Kebab & grill": "fastfood",
+};
+const kindGroup = (r) => KIND_GROUP[r.kind?.en] ?? "restaurant";
+const GLUTEN = /gluten|vete|råg|korn|dinkel|havre/i;
+const LACTOSE = /laktos|mjölk/i;
+
+/** Lowercase without accents, so "kottbullar" finds "köttbullar". */
+const norm = (s) => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+const FILTER_DEFAULTS = { open: false, veg: false, menu: false, noGluten: false, noLactose: false, types: [], areas: [], sort: "default" };
+const filters = (() => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("filters") ?? "{}"); } catch { /* storage blocked or bad JSON */ }
+  const f = { ...FILTER_DEFAULTS, ...saved, q: new URLSearchParams(location.search).get("q") ?? "" };
+  // Older versions stored these two on their own.
   try {
-    localStorage.setItem("vegOnly", vegToggle.checked ? "1" : "0");
-    localStorage.setItem("openOnly", openToggle.checked ? "1" : "0");
+    if (localStorage.getItem("vegOnly") === "1") f.veg = true;
+    if (localStorage.getItem("openOnly") === "1") f.open = true;
+    localStorage.removeItem("vegOnly");
+    localStorage.removeItem("openOnly");
   } catch { /* ignore */ }
+  return f;
+})();
+
+function saveFilters() {
+  const { q, ...rest } = filters;
+  try { localStorage.setItem("filters", JSON.stringify(rest)); } catch { /* ignore */ }
+  const url = new URL(location.href);
+  if (q.trim()) url.searchParams.set("q", q.trim());
+  else url.searchParams.delete("q");
+  history.replaceState(null, "", url);
 }
-vegToggle.addEventListener("change", applyFilters);
-openToggle.addEventListener("change", applyFilters);
-applyFilters();
+
+const dishFiltersOn = () => filters.veg || filters.noGluten || filters.noLactose;
+const anyFilterOn = () => filters.q.trim() || filters.open || filters.menu || dishFiltersOn()
+  || filters.types.length || filters.areas.length;
+
+function dishPasses(d) {
+  if (filters.veg && !d.veg) return false;
+  // Allergen filters only trust dishes that list their allergens.
+  if (filters.noGluten && (!d.allergens.length || d.allergens.some((a) => GLUTEN.test(a)))) return false;
+  if (filters.noLactose && (!d.allergens.length || d.allergens.some((a) => LACTOSE.test(a)))) return false;
+  return true;
+}
+
+const dishText = (d) => norm([d.title, d.description, d.category, d.en?.title, d.en?.description].join(" "));
+const placeText = (r) => norm([r.name, r.short, r.kind?.en, r.kind?.sv, r.address].join(" "));
+
+/** Which places and dishes to show: {id: {show, dishes: Set of visible dish indexes, matches: Set}} */
+function evaluate() {
+  const terms = norm(filters.q).split(/\s+/).filter(Boolean);
+  const result = {};
+  for (const r of menus.restaurants) {
+    const place = placeText(r);
+    const placeHit = terms.every((t) => place.includes(t));
+    const dishes = new Set();
+    const matches = new Set();
+    r.menu.dishes.forEach((d, i) => {
+      if (!dishPasses(d)) return;
+      const text = dishText(d);
+      const hit = terms.length && terms.every((t) => place.includes(t) || text.includes(t)) && terms.some((t) => text.includes(t));
+      if (hit) matches.add(i);
+      if (!terms.length || placeHit || hit) dishes.add(i);
+    });
+    let show = !terms.length || placeHit || matches.size > 0;
+    if (filters.open && !openState(r).isOpen) show = false;
+    if ((filters.menu || dishFiltersOn()) && r.menu.status !== "ok") show = false;
+    if (dishFiltersOn() && !dishes.size) show = false;
+    if (filters.types.length && !filters.types.includes(kindGroup(r))) show = false;
+    if (filters.areas.length && !filters.areas.includes(r.area)) show = false;
+    result[r.id] = { show, dishes, matches };
+  }
+  return result;
+}
+
+/** Wrap the search terms in <mark>, on escaped text. */
+function highlight(text) {
+  const terms = norm(filters.q).split(/\s+/).filter(Boolean);
+  const safe = esc(text);
+  if (!terms.length) return safe;
+  // Match on the accent-free form but mark the original characters (same length after NFD-stripping per char).
+  const plain = [...text].map((c) => norm(c));
+  const hits = new Array(plain.length).fill(false);
+  const joined = plain.join("");
+  const offsets = []; // index in joined → index in text
+  plain.forEach((c, i) => { for (let k = 0; k < c.length; k++) offsets.push(i); });
+  for (const term of terms) {
+    for (let at = joined.indexOf(term); at !== -1; at = joined.indexOf(term, at + 1)) {
+      for (let k = at; k < at + term.length; k++) hits[offsets[k]] = true;
+    }
+  }
+  let out = "";
+  [...text].forEach((c, i) => {
+    const e = esc(c);
+    if (hits[i] && !hits[i - 1]) out += "<mark>";
+    out += e;
+    if (hits[i] && !hits[i + 1]) out += "</mark>";
+  });
+  return out;
+}
+
+function sortedRestaurants() {
+  const rs = [...menus.restaurants];
+  const name = (r) => r.name.replace(/^restaurang\s+/i, "");
+  switch (filters.sort) {
+    case "rating":
+      return rs.sort((a, b) => (ratings[b.id]?.avg ?? -1) - (ratings[a.id]?.avg ?? -1)
+        || (ratings[b.id]?.count ?? 0) - (ratings[a.id]?.count ?? 0));
+    case "quiet": {
+      const key = (r) => (openState(r).isOpen ? 0 : 10) + (busyOf(r.id).level ?? 5);
+      return rs.sort((a, b) => key(a) - key(b));
+    }
+    case "name":
+      return rs.sort((a, b) => name(a).localeCompare(name(b), "sv"));
+    default:
+      return rs; // campus first, then Valhallavägen, as listed in lib/restaurants.js
+  }
+}
+
+function applyFilters() {
+  renderFilterChips();
+  if (!menus) return;
+  const res = evaluate();
+  let shown = 0;
+  for (const r of menus.restaurants) {
+    const { show, dishes, matches } = res[r.id];
+    const el = document.getElementById(`r-${r.id}`);
+    if (!el) continue;
+    el.hidden = !show;
+    if (show) shown++;
+    el.querySelector("h3").innerHTML = highlight(r.name);
+    el.querySelectorAll(".dish").forEach((li) => {
+      const i = Number(li.dataset.dish);
+      li.hidden = !dishes.has(i);
+      li.classList.toggle("is-match", matches.has(i));
+      const title = li.querySelector(".dish-title");
+      title.innerHTML = highlight(title.dataset.text);
+    });
+    // Show pins only for places in the list.
+    const m = markers[r.id];
+    if (m && map) {
+      if (show && !map.hasLayer(m)) m.addTo(map);
+      if (!show && map.hasLayer(m)) m.remove();
+    }
+  }
+  // Area headings only make sense in the default order, and only above visible cards.
+  document.querySelectorAll(".area-title").forEach((h) => {
+    let next = h.nextElementSibling;
+    let any = false;
+    while (next && !next.classList.contains("area-title")) { if (next.matches(".card:not([hidden])")) any = true; next = next.nextElementSibling; }
+    h.hidden = !any || filters.sort !== "default";
+  });
+  const total = menus.restaurants.length;
+  document.getElementById("result-count").textContent = shown === total
+    ? t("filter.countAll", { n: total })
+    : t("filter.count", { n: shown, total });
+  document.getElementById("no-results").hidden = shown > 0;
+  document.getElementById("clear-filters").hidden = !anyFilterOn();
+}
+
+const FILTER_CHIPS = [
+  ["open", () => t(isOtherDay() ? "filter.openDay" : "filter.open")],
+  ["veg", () => t("filter.veg")],
+  ["noGluten", () => t("filter.noGluten")],
+  ["noLactose", () => t("filter.noLactose")],
+  ["menu", () => t("filter.menu")],
+  ["types:restaurant", () => t("filter.restaurants")],
+  ["types:cafe", () => t("filter.cafes")],
+  ["types:fastfood", () => t("filter.fastfood")],
+  ["areas:campus", () => t("filter.campus")],
+  ["areas:valhallavagen", () => t("filter.valhallavagen")],
+];
+
+function chipOn(key) {
+  const [group, value] = key.split(":");
+  return value ? filters[group].includes(value) : filters[group];
+}
+
+function renderFilterChips() {
+  document.getElementById("filter-chips").innerHTML = FILTER_CHIPS.map(([key, label]) =>
+    `<button type="button" class="fchip" data-filter="${key}" aria-pressed="${chipOn(key)}">${esc(label())}</button>`).join("");
+  const sort = document.getElementById("sort");
+  sort.innerHTML = ["default", "rating", "quiet", "name"].map((k) =>
+    `<option value="${k}" ${filters.sort === k ? "selected" : ""}>${esc(t(`sort.${k}`))}</option>`).join("");
+  document.getElementById("q").placeholder = t("filter.search");
+  const note = document.getElementById("filter-note");
+  note.hidden = !(filters.noGluten || filters.noLactose);
+  note.textContent = t("filter.allergenNote");
+}
+
+function toggleFilter(key) {
+  const [group, value] = key.split(":");
+  if (value) {
+    const list = filters[group];
+    filters[group] = list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+  } else {
+    filters[group] = !filters[group];
+  }
+  saveFilters();
+  applyFilters();
+}
+
+function clearFilters() {
+  Object.assign(filters, { ...FILTER_DEFAULTS, sort: filters.sort, q: "" });
+  document.getElementById("q").value = "";
+  saveFilters();
+  applyFilters();
+}
+
+const searchInput = document.getElementById("q");
+searchInput.value = filters.q;
+let searchTimer;
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { filters.q = searchInput.value; saveFilters(); applyFilters(); }, 120);
+});
+document.getElementById("sort").addEventListener("change", (e) => {
+  filters.sort = e.target.value;
+  saveFilters();
+  renderCards();
+});
+// "/" jumps to the search box, as on many sites.
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !e.target.closest("input, textarea, select")) { e.preventDefault(); searchInput.focus(); }
+});
 
 function tick() {
   document.getElementById("clock").textContent = stockholmNow().time;
@@ -938,6 +1193,7 @@ function tick() {
 
 applyStaticText();
 renderDayPicker();
+applyFilters(); // draws the chips before the menus arrive
 if (location.hash === "#map") setView("map");
 Promise.all([loadBusy(), loadMenus(), loadRatings()]).then(() => { if (menus) renderMap(); });
 setInterval(loadRatings, 5 * 60_000);

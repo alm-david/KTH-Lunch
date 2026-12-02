@@ -13,7 +13,7 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 - **Live crowd levels.** Four buttons (Quiet, Some queue, Busy, Packed) collect reports. Newer reports count more, and reports older than 45 minutes are dropped.
 - **Ratings and reviews.** Visitors post 1–5 stars and an optional short comment, anonymously.
 - **Map.** Pins are coloured by crowd level. Phones get separate List and Map tabs.
-- **Filters.** "Open now" and "vegetarian dishes only".
+- **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place and area. Places can be sorted by area, rating, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
 - **English and Swedish.** Some restaurants publish their own English dish names, and those are shown in English mode. Otherwise dishes appear as the restaurant wrote them.
 - **Lightweight.** There is no build step and no framework. The site is plain HTML, CSS and JavaScript, plus a few serverless functions.
 
@@ -80,6 +80,7 @@ Without any configuration the app runs fully, with busy reports and reviews kept
 URL parameters:
 - `?date=YYYY-MM-DD` selects a day.
 - `?lang=sv` or `?lang=en` forces a language.
+- `?q=kyckling` opens the page with a search.
 - `#map` opens the map tab on phones.
 
 ## Deploying your own
