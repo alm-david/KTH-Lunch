@@ -1,17 +1,8 @@
 // Offline tests for the menu parsers, using trimmed copies of the real markup.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseBrazilia, parseKvartersmenyn, parseSysterobror } from "../lib/scrapers.js";
-
-const KVARTERSMENYN = `
-<p><b>VECKA 49, 2026</b></p>
-<div class="meny"><strong>Måndag</strong><br>Wok med hoisinbakat fläsk, serveras med ris och koriander<br>
-Soja, gluten, sulfiter, sesam<br>Rostad kyckling med potatis<br><br>
-<strong>Tisdag</strong><br>Korv Stroganoff med ris<i style="opacity: 0.1;">pogre</i><br>
-Senap, laktos<i style="opacity: 0.1;">bda</i><br>
-<strong>Torsdag</strong><br />Punschlunch – ärtsoppa med fläsk<br />(Vi erbjuder även vegansk soppa.)<br />
-<strong>Fredag</strong><br />Krämig taco, serveras med tortilla,<br />sallad och nachochips<br />Gluten, fläsk<br /><br />
-<strong>Veckans veganska</strong><br />Falafeltallrik med hummus<br />Baljväxter, sesam<br />PRIS 115:-<br />89:- för ths medlemmar</div>`;
+import { parseBrazilia, parseCastit, parseOktav, parseOstraStation, parseSysterobror } from "../lib/scrapers.js";
+import { todayMenu } from "../lib/menus.js";
 
 const BRAZILIA = `
 <p>Denna vecka · vecka 49</p>
@@ -35,28 +26,6 @@ const SYSTEROBROR = `
 <h3 class="highlight">Onsdag</h3><div class="content-arrow-wrapper"><div class="highlight-content"><span>IDAG</span></div>
 <div class="menu-content highlight"><p>Pasta carbonara serveras med riven Grana padano</p></div></div></div>`;
 
-test("kvartersmenyn (Nymble)", () => {
-  const m = parseKvartersmenyn(KVARTERSMENYN);
-  assert.equal(m.week, 49);
-  const mon = m.days[0];
-  assert.equal(mon[0].title, "Wok med hoisinbakat fläsk");
-  assert.equal(mon[0].description, "Serveras med ris och koriander");
-  assert.deepEqual(mon[0].allergens, ["Soja", "Gluten", "Sulfiter", "Sesam"]);
-  assert.equal(mon[1].title, "Rostad kyckling med potatis");
-  // the weekly vegan dish is added to every day; price lines are dropped
-  assert.equal(mon.at(-1).title, "Falafeltallrik med hummus");
-  assert.equal(mon.at(-1).category, "Veckans veganska");
-  assert.ok(mon.at(-1).veg);
-  // hidden <i> noise is removed
-  assert.equal(m.days[1][0].title, "Korv Stroganoff med ris");
-  assert.deepEqual(m.days[1][0].allergens, ["Senap", "Laktos"]);
-  // parenthesised notes become the description
-  assert.match(m.days[3][0].description, /vegansk soppa/);
-  // wrapped lines are joined
-  assert.equal(m.days[4][0].description, "Serveras med tortilla, sallad och nachochips");
-  assert.equal(m.days[2], undefined);
-});
-
 test("brazilia", () => {
   const m = parseBrazilia(BRAZILIA);
   assert.equal(m.week, 49);
@@ -77,4 +46,91 @@ test("syster o bror", () => {
   assert.equal(plate.price, "155 kr");
   assert.ok(plate.veg);
   assert.equal(m.days[2][0].title, "Pasta carbonara");
+});
+
+const CASTIT = `
+<div class="castit-weekpanel is-active" data-week="49" data-menu-id="152">
+ <section class="castit-day"><h3 class="castit-day__title">Måndag</h3>
+  <div class="castit-dish"><div class="castit-dish__left">
+   <div class="castit-dish__title" data-sv="Indonesisk Bami goreng" data-en="Indonesian Fried Noodles"><span>Indonesisk Bami goreng</span></div>
+   <div class="castit-dish__desc" data-sv="med nudlar och krispig soyafärs" data-en="with noodles and crispy soy mince"><span>med nudlar</span></div>
+   <div class="castit-dish__allergens" title="Gluten, Soja">Gluten • Soja</div></div></div>
+  <div class="castit-dish"><div class="castit-dish__left">
+   <div class="castit-dish__title" data-sv="Hot sweet and sour&quot; Sechuankyckling" data-en="&quot;Hot sweet and sour&quot; Szechuan chicken"><span>x</span></div>
+   <div class="castit-dish__desc" data-sv="med jasminris" data-en="with jasmine rice"></div>
+   <div class="castit-dish__allergens">Soja • Fågel</div></div></div>
+ </section>
+</div>
+<div class="castit-weekpanel" data-week="50" data-menu-id="162">
+ <section class="castit-day"><h3 class="castit-day__title">Tisdag</h3>
+  <div class="castit-dish"><div class="castit-dish__title" data-sv="Stekt strömming" data-en="Fried herring"></div>
+   <div class="castit-dish__allergens">Fisk</div></div>
+ </section>
+</div>`;
+
+test("castit (Nordrest): both weeks, English text, veg from allergens", () => {
+  const menu = parseCastit(CASTIT);
+  assert.equal(menu.week, 49);
+  assert.deepEqual(Object.keys(menu.weeks), ["49", "50"]);
+  const [bami, chicken] = menu.days[0];
+  assert.equal(bami.title, "Indonesisk Bami goreng");
+  assert.equal(bami.description, "Med nudlar och krispig soyafärs");
+  assert.deepEqual(bami.allergens, ["Gluten", "Soja"]);
+  assert.equal(bami.veg, true); // no meat or fish allergen
+  assert.equal(bami.en.title, "Indonesian Fried Noodles");
+  assert.equal(chicken.title, '"Hot sweet and sour" Sechuankyckling');
+  assert.equal(chicken.veg, false);
+  assert.equal(menu.weeks[50][1][0].title, "Stekt strömming");
+});
+
+test("multi-week menus use the requested week", () => {
+  const menu = parseCastit(CASTIT);
+  const r = { scraper: "castit", lunch: null };
+  const next = todayMenu(r, { status: "fulfilled", value: menu }, "2026-12-08"); // Tuesday, week 50
+  assert.equal(next.status, "ok");
+  assert.equal(next.dishes[0].title, "Stekt strömming");
+  const sat = todayMenu(r, { status: "fulfilled", value: menu }, "2026-12-05");
+  assert.equal(sat.status, "no_lunch");
+});
+
+const OSTRA = `
+<div class="module text"><h2>Lunchmeny – svensk husmanskost</h2></div>
+<div class="module text"><p class="headline"><span>LUNCHMENY Vecka 49<br></span></p><p class="smallsubtitle">Vardagar 10.00-14.30</p>
+<p class="subtitle"><br>Måndag den 30 november</p><p class="bodytext"><em>Stekt salt sill med löksås<br>Fläsknoisette med stekt potatis</em></p>
+<p class="bodytext"><em><br></em><span style="font-size: 24px;">Tisdag den 1 december<br></span><em>Raggmunk med stekt fläsk<br><br></em></p>
+<p class="bodytext"><em>Fiskgratäng<br></em>korv stroganoff<br><br><span>Torsdag den 3 december</span></p>
+<p class="bodytext">Flygande Jakob</p>
+<p class="bodytext"><span>Gäller hela veckan<br></span>Dagens vegetariska<br>Bakad potatis med röra<br><br><span>Måltidsdryck, sallad, bröd, kaffe och kaka</span></p>
+<p class="subtitle">Pris: 166 kr, gäller vardagar under lunchtid</p></div>`;
+
+test("östra station: hand-edited day headings and weekly dish", () => {
+  const menu = parseOstraStation(OSTRA);
+  assert.equal(menu.week, 49);
+  assert.deepEqual(menu.days[0].map((d) => d.title), ["Stekt salt sill med löksås", "Fläsknoisette med stekt potatis", "Bakad potatis med röra"]);
+  // headings and dishes mixed inside one <p>
+  assert.deepEqual(menu.days[1].map((d) => d.title), ["Raggmunk med stekt fläsk", "Fiskgratäng", "Korv stroganoff", "Bakad potatis med röra"]);
+  assert.deepEqual(menu.days[3].map((d) => d.title), ["Flygande Jakob", "Bakad potatis med röra"]);
+  const veg = menu.days[3][1];
+  assert.equal(veg.category, "Dagens vegetariska");
+  assert.equal(veg.veg, true);
+});
+
+const OKTAV = `
+<div class="elementor-tab-content" data-tab="1"><p><b>Meny vecka 49</b></p>
+<p><b>Lunchen serveras måndag till fredag mellan 11:00-14:00</b></p>
+<p><b>Måndag</b><br> Dagens tallrik: Rostad potatis med paprikakräm<br> Vegetariskt: Dagens tallrik med zucchini och smörbönor<br> Fisk: Dagens tallrik med ugnsbakad kolja<br></p>
+<p><b>Torsdag</b><br> Kött: Dagens tallrik med lammfärslimpa<br> Pannkakor med sylt och grädde</p>
+<p>&nbsp;</p><p><b>Det vegetariska alternativet går alltid att få som veganskt</b></p></div>
+<div class="elementor-tab-content" data-tab="2"><p>Förbeställning</p></div>`;
+
+test("oktav: category lines per day", () => {
+  const menu = parseOktav(OKTAV);
+  assert.equal(menu.week, 49);
+  assert.deepEqual(menu.days[0].map((d) => [d.category, d.title]), [
+    ["Dagens tallrik", "Rostad potatis med paprikakräm"],
+    ["Vegetariskt", "Zucchini och smörbönor"],
+    ["Fisk", "Ugnsbakad kolja"],
+  ]);
+  assert.equal(menu.days[0][1].veg, true);
+  assert.deepEqual(menu.days[3].map((d) => d.title), ["Lammfärslimpa", "Pannkakor med sylt och grädde"]);
 });

@@ -3,14 +3,24 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Today's lunch menus and crowd levels on KTH campus",
+  "description": "Lunch menus, opening hours, crowd levels and reviews for KTH Campus Valhallavägen",
   "scripts": {
     "dev": "node dev-server.js",
     "test": "node --test test/",
     "scrape": "node scripts/scrape.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@upstash/redis": "^1.35.0",
-    "cheerio": "^1.1.0"
+    "cheerio": "^1.1.0",
+    "zod": "^4.6.7"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alm-david/KTH-Lunch.git"
   }
 }

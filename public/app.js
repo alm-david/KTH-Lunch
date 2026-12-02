@@ -2,12 +2,253 @@
 
 const BUSY_COLORS = { 1: "#3f8f52", 2: "#c99400", 3: "#e07a2e", 4: "#d2402c", none: "#9a948d" };
 const CAMPUS = [59.35, 18.0685];
-const EMPTY_BUSY = { level: null, label: "No recent reports", count: 0, minutesAgo: null };
+const EMPTY_BUSY = { level: null, count: 0, minutesAgo: null };
 
 let menus = null;     // /api/menus payload
 let busy = {};        // restaurant id -> busy summary
+let ratings = {};     // restaurant id -> {avg, count}
+const reviewLists = {};       // restaurant id -> latest reviews, once loaded
+const openReviews = new Set(); // review panels left open across re-renders
+const drafts = {};            // restaurant id -> {stars, text} being written
+const reported = new Set();   // review ids this visitor reported
 const markers = {};   // restaurant id -> Leaflet marker
 let map;
+
+/* ---------- language ---------- */
+// Dish names stay as each restaurant writes them (Swedish); everything else is translated.
+const STRINGS = {
+  en: {
+    "page.title": "KTH Lunch",
+    "hero.title": "What's for lunch on campus?",
+    "hero.lede": "Today's menus and opening hours for the restaurants and cafés at KTH Valhallavägen, plus live crowd reports from people standing in line. Seen the queue? Tap a button to tell everyone else.",
+    "toolbar.veg": "Vegetarian dishes only",
+    "toolbar.open": "Open now only",
+    "tabs.list": "List",
+    "tabs.map": "Map",
+    "updated": "Menus checked {time}",
+    "header.date": "{weekday} {date} · Week {week}",
+    "stats.places": "<strong>{n}</strong> places",
+    "stats.open": "<strong>{n}</strong> open now",
+    "stats.lunch": "<strong>{n}</strong> serving lunch now",
+    "stats.veg": "<strong>{n}</strong> vegetarian dishes today",
+    "stats.quietest": "Quietest right now: <strong>{name}</strong>",
+    "levels": { 1: "Quiet", 2: "Some queue", 3: "Busy", 4: "Packed" },
+    "busy.none": "No recent reports",
+    "busy.first": "Be the first to report",
+    "busy.reports": (n) => `${n} report${n === 1 ? "" : "s"}`,
+    "busy.latest": "latest {ago}",
+    "busy.justNow": "just now",
+    "busy.minAgo": "{n} min ago",
+    "chip.lunchFrom": "Lunch from {time}",
+    "chip.lunchUntil": "Lunch until {time}",
+    "chip.lunchOver": "Lunch over · open until {time}",
+    "chip.opensAt": "Opens {time}",
+    "chip.openUntil": "Open until {time}",
+    "chip.closedNow": "Closed now",
+    "chip.closedToday": "Closed today",
+    "chip.unknown": "Hours unknown",
+    "menu.none": "No daily menu online.",
+    "menu.noLunch": "No lunch menu today.",
+    "menu.error": "Couldn't fetch the menu right now.",
+    "menu.oldWeek": "This week's menu isn't published yet (the site still shows week {week}).",
+    "menu.notPublished": "Today's menu hasn't been published yet.",
+    "menu.checkSite": "Check their site",
+    "menu.noVeg": "No vegetarian dish found on today's menu.",
+    "dish.veg": "Veg",
+    "dish.vegHint": "Detected from the menu text",
+    "dish.contains": "Contains: {list}",
+    "hours.title": "Opening hours",
+    "hours.today": "today {range}",
+    "hours.todayClosed": "closed today",
+    "hours.closed": "Closed",
+    "hours.lunch": "lunch {range}",
+    "card.showMap": "Show on map",
+    "card.reportQ": "How busy is {name} right now?",
+    "card.menuSource": "Menu source ↗",
+    "card.website": "Website ↗",
+    "popup.seeCard": "See details ↓",
+    "legend.none": "No reports",
+    "toast.thanks": "Thanks, your report is in!",
+    "toast.cooldown": "Thanks! You can report {name} again in a couple of minutes.",
+    "toast.error": "Something went wrong.",
+    "toast.offline": "Couldn't send your report. Are you online?",
+    "load.error": "Couldn't load the menus. Try reloading the page in a moment.",
+    "footer.1": "Menus are collected automatically from each restaurant's website and may contain mistakes — check allergens with the staff. Opening hours can change during holidays and summer. Crowd levels are anonymous reports from visitors over the last 45 minutes.",
+    "footer.2": "An independent student project; not affiliated with KTH, THS or the restaurants. Map data © OpenStreetMap contributors.",
+    "nothingOpen": "Nothing is open right now.",
+    "nothingOpenDay": "Nothing is open that day.",
+    "toolbar.openDay": "Open that day only",
+    "days.label": "Show menus for",
+    "days.today": "Today",
+    "days.nextWeek": "Next week",
+    "stats.openDay": "<strong>{n}</strong> open on {weekday}",
+    "stats.vegDay": "<strong>{n}</strong> vegetarian dishes",
+    "chip.lunchRange": "Lunch {range}",
+    "chip.openRange": "Open {range}",
+    "chip.closedDay": "Closed",
+    "rating.none": "No ratings yet",
+    "rating.count": (n) => `${n} rating${n === 1 ? "" : "s"}`,
+    "rating.aria": "{avg} out of 5 stars",
+    "reviews.title": "Ratings & reviews",
+    "reviews.empty": "No written reviews yet.",
+    "reviews.loading": "Loading reviews…",
+    "reviews.yourRating": "Your rating",
+    "reviews.star": (n) => `${n} star${n === 1 ? "" : "s"}`,
+    "reviews.placeholder": "What did you think? (optional)",
+    "reviews.hint": "Review the food and the place, not people. No links. Reviews are public and anonymous.",
+    "reviews.submit": "Post",
+    "reviews.report": "Report",
+    "reviews.reported": "Reported",
+    "reviews.inSwedish": "In Swedish",
+    "reviews.inEnglish": "In English",
+    "toast.reviewThanks": "Thanks for your review!",
+    "toast.reportThanks": "Thanks, the review has been reported.",
+    "review.err.invalid_stars": "Pick 1 to 5 stars first.",
+    "review.err.too_long": "That's a bit long — please keep it under 280 characters.",
+    "review.err.link": "Links aren't allowed in reviews.",
+    "review.err.language": "Please keep it friendly — that review contains a blocked word.",
+    "review.err.duplicate": "You've already reviewed this place today. Come back tomorrow!",
+    "ago.minutes": (n) => (n < 1 ? "just now" : `${n} min ago`),
+    "ago.hours": (n) => `${n} h ago`,
+    "ago.days": (n) => (n === 1 ? "yesterday" : `${n} days ago`),
+  },
+  sv: {
+    "page.title": "KTH Lunch",
+    "hero.title": "Vad blir det till lunch på campus?",
+    "hero.lede": "Dagens menyer och öppettider för restaurangerna och kaféerna på KTH Valhallavägen, plus rapporter i realtid om hur långa köerna är. Står du i kön? Tryck på en knapp och berätta för andra.",
+    "toolbar.veg": "Bara vegetariska rätter",
+    "toolbar.open": "Bara öppet nu",
+    "tabs.list": "Lista",
+    "tabs.map": "Karta",
+    "updated": "Menyer hämtade {time}",
+    "header.date": "{weekday} {date} · Vecka {week}",
+    "stats.places": "<strong>{n}</strong> ställen",
+    "stats.open": "<strong>{n}</strong> öppna nu",
+    "stats.lunch": "<strong>{n}</strong> serverar lunch nu",
+    "stats.veg": "<strong>{n}</strong> vegetariska rätter i dag",
+    "stats.quietest": "Lugnast just nu: <strong>{name}</strong>",
+    "levels": { 1: "Lugnt", 2: "Lite kö", 3: "Mycket folk", 4: "Fullt" },
+    "busy.none": "Inga rapporter nyligen",
+    "busy.first": "Bli först att rapportera",
+    "busy.reports": (n) => `${n} ${n === 1 ? "rapport" : "rapporter"}`,
+    "busy.latest": "senast {ago}",
+    "busy.justNow": "nyss",
+    "busy.minAgo": "för {n} min sedan",
+    "chip.lunchFrom": "Lunch från {time}",
+    "chip.lunchUntil": "Lunch till {time}",
+    "chip.lunchOver": "Lunchen slut · öppet till {time}",
+    "chip.opensAt": "Öppnar {time}",
+    "chip.openUntil": "Öppet till {time}",
+    "chip.closedNow": "Stängt nu",
+    "chip.closedToday": "Stängt i dag",
+    "chip.unknown": "Okända öppettider",
+    "menu.none": "Ingen dagsmeny på nätet.",
+    "menu.noLunch": "Ingen lunchmeny i dag.",
+    "menu.error": "Kunde inte hämta menyn just nu.",
+    "menu.oldWeek": "Veckans meny är inte publicerad än (sidan visar fortfarande vecka {week}).",
+    "menu.notPublished": "Dagens meny är inte publicerad än.",
+    "menu.checkSite": "Kolla deras sida",
+    "menu.noVeg": "Ingen vegetarisk rätt hittades på dagens meny.",
+    "dish.veg": "Vego",
+    "dish.vegHint": "Upptäckt utifrån menytexten",
+    "dish.contains": "Innehåller: {list}",
+    "hours.title": "Öppettider",
+    "hours.today": "i dag {range}",
+    "hours.todayClosed": "stängt i dag",
+    "hours.closed": "Stängt",
+    "hours.lunch": "lunch {range}",
+    "card.showMap": "Visa på kartan",
+    "card.reportQ": "Hur mycket folk är det på {name} just nu?",
+    "card.menuSource": "Menykälla ↗",
+    "card.website": "Webbplats ↗",
+    "popup.seeCard": "Visa mer ↓",
+    "legend.none": "Inga rapporter",
+    "toast.thanks": "Tack, din rapport är skickad!",
+    "toast.cooldown": "Tack! Du kan rapportera {name} igen om ett par minuter.",
+    "toast.error": "Något gick fel.",
+    "toast.offline": "Kunde inte skicka rapporten. Är du uppkopplad?",
+    "load.error": "Kunde inte ladda menyerna. Försök ladda om sidan om en stund.",
+    "footer.1": "Menyerna hämtas automatiskt från restaurangernas webbplatser och kan innehålla fel — fråga personalen om allergener. Öppettiderna kan ändras under helger och sommar. Köläget bygger på anonyma rapporter från besökare de senaste 45 minuterna.",
+    "footer.2": "Ett fristående studentprojekt utan koppling till KTH, THS eller restaurangerna. Kartdata © OpenStreetMaps bidragsgivare.",
+    "nothingOpen": "Inget är öppet just nu.",
+    "nothingOpenDay": "Inget är öppet den dagen.",
+    "toolbar.openDay": "Bara öppet den dagen",
+    "days.label": "Visa menyer för",
+    "days.today": "I dag",
+    "days.nextWeek": "Nästa vecka",
+    "stats.openDay": "<strong>{n}</strong> öppna på {weekday}",
+    "stats.vegDay": "<strong>{n}</strong> vegetariska rätter",
+    "chip.lunchRange": "Lunch {range}",
+    "chip.openRange": "Öppet {range}",
+    "chip.closedDay": "Stängt",
+    "rating.none": "Inga betyg än",
+    "rating.count": (n) => `${n} ${n === 1 ? "betyg" : "betyg"}`,
+    "rating.aria": "{avg} av 5 stjärnor",
+    "reviews.title": "Betyg och recensioner",
+    "reviews.empty": "Inga skrivna recensioner än.",
+    "reviews.loading": "Laddar recensioner…",
+    "reviews.yourRating": "Ditt betyg",
+    "reviews.star": (n) => `${n} ${n === 1 ? "stjärna" : "stjärnor"}`,
+    "reviews.placeholder": "Vad tyckte du? (valfritt)",
+    "reviews.hint": "Recensera maten och stället, inte personer. Inga länkar. Recensioner är offentliga och anonyma.",
+    "reviews.submit": "Skicka",
+    "reviews.report": "Anmäl",
+    "reviews.reported": "Anmäld",
+    "reviews.inSwedish": "På svenska",
+    "reviews.inEnglish": "På engelska",
+    "toast.reviewThanks": "Tack för din recension!",
+    "toast.reportThanks": "Tack, recensionen är anmäld.",
+    "review.err.invalid_stars": "Välj 1 till 5 stjärnor först.",
+    "review.err.too_long": "Lite för långt — håll det under 280 tecken.",
+    "review.err.link": "Länkar är inte tillåtna i recensioner.",
+    "review.err.language": "Håll god ton — recensionen innehåller ett blockerat ord.",
+    "review.err.duplicate": "Du har redan recenserat det här stället i dag. Välkommen tillbaka i morgon!",
+    "ago.minutes": (n) => (n < 1 ? "nyss" : `för ${n} min sedan`),
+    "ago.hours": (n) => `för ${n} h sedan`,
+    "ago.days": (n) => (n === 1 ? "i går" : `för ${n} dagar sedan`),
+  },
+};
+
+function initialLang() {
+  const fromUrl = new URLSearchParams(location.search).get("lang"); // ?lang=sv for shareable links
+  if (fromUrl in STRINGS) return fromUrl;
+  try {
+    const saved = localStorage.getItem("lang");
+    if (saved in STRINGS) return saved;
+  } catch { /* storage blocked */ }
+  return (navigator.language || "").toLowerCase().startsWith("sv") ? "sv" : "en";
+}
+let lang = initialLang();
+
+function t(key, params = {}) {
+  const s = STRINGS[lang][key] ?? STRINGS.en[key] ?? key;
+  return typeof s === "string" ? s.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? "") : s;
+}
+/** Pick the right language from a {en, sv} object (or return a plain string as is). */
+const loc = (v) => (v && typeof v === "object" ? v[lang] ?? v.en : v ?? "");
+const levelLabel = (lvl) => t("levels")[lvl];
+
+function applyStaticText() {
+  document.documentElement.lang = lang;
+  document.title = t("page.title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+}
+
+function setLang(next) {
+  if (!(next in STRINGS) || next === lang) return;
+  lang = next;
+  try { localStorage.setItem("lang", lang); } catch { /* ignore */ }
+  applyStaticText();
+  renderDayPicker();
+  if (menus) {
+    renderHeader();
+    renderCards();
+    renderStats();
+    renderLegend();
+    map?.closePopup();
+  }
+}
 
 /* ---------- time (always Stockholm) ---------- */
 function stockholmNow() {
@@ -18,24 +259,102 @@ function stockholmNow() {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
-/** Date to show. `?day=0..4` previews another weekday of this week (handy on weekends). */
-function targetDate() {
-  const { date } = stockholmNow();
-  const day = new URLSearchParams(location.search).get("day");
-  if (day === null || !/^[0-6]$/.test(day)) return date;
+/* ---------- which day to show ---------- */
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const addDays = (date, n) => {
   const d = new Date(`${date}T12:00:00Z`);
-  const today = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() + Number(day) - today);
+  d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
+};
+const weekdayOf = (date) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
+
+/** Monday–Friday to offer in the day picker: this week, or next week at the weekend. */
+function pickerDays() {
+  const today = stockholmNow().date;
+  const wd = weekdayOf(today);
+  const monday = addDays(today, wd >= 5 ? 7 - wd : -wd);
+  return [0, 1, 2, 3, 4].map((i) => addDays(monday, i));
 }
 
-function lunchState(r) {
-  const [start, end] = r.lunchHours;
-  const { time } = stockholmNow();
-  if (menus.weekdayIndex >= 5) return { cls: "closed", text: "Closed today", open: false };
-  if (time < start) return { cls: "later", text: `Lunch from ${start}`, open: false };
-  if (time < end) return { cls: "open", text: `Serving until ${end}`, open: true };
-  return { cls: "over", text: `Lunch over (${start}–${end})`, open: false };
+/** The chosen date (?date=YYYY-MM-DD, kept in the URL so it can be shared), else today. */
+let chosenDate = (() => {
+  const q = new URLSearchParams(location.search).get("date");
+  const today = stockholmNow().date;
+  return q && DATE_RE.test(q) && (q === today || pickerDays().includes(q)) ? q : null;
+})();
+const targetDate = () => chosenDate ?? stockholmNow().date;
+/** True when showing another day than today: "now" statuses make no sense then. */
+const isOtherDay = () => menus && menus.date !== stockholmNow().date;
+const nowTime = () => stockholmNow().time;
+
+function chooseDate(date) {
+  chosenDate = date === stockholmNow().date ? null : date;
+  const url = new URL(location.href);
+  if (chosenDate) url.searchParams.set("date", chosenDate);
+  else url.searchParams.delete("date");
+  url.searchParams.delete("day");
+  history.replaceState(null, "", url);
+  renderDayPicker();
+  document.getElementById("cards").classList.add("loading");
+  loadMenus();
+}
+
+function renderDayPicker() {
+  const today = stockholmNow().date;
+  const days = pickerDays();
+  const current = targetDate();
+  const locale = lang === "sv" ? "sv-SE" : "en-GB";
+  const label = (date) => {
+    const s = new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
+    return s[0].toUpperCase() + s.slice(1); // "mån 30" → "Mån 30"
+  };
+  const btn = (date, text) => `<button type="button" data-date="${date}" aria-pressed="${date === current}"
+      ${date === today ? 'class="is-today"' : ""}>${esc(text)}</button>`;
+  const nextWeek = weekdayOf(today) >= 5;
+  document.getElementById("days").innerHTML = [
+    nextWeek ? btn(today, t("days.today")) : "",
+    nextWeek ? `<span class="days-sep">${esc(t("days.nextWeek"))}</span>` : "",
+    ...days.map((d) => btn(d, d === today ? t("days.today") : label(d))),
+  ].join("");
+}
+
+const range = (h) => `${h[0]}–${h[1]}`;
+const weekdayName = (i, style = "long") =>
+  new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(lang === "sv" ? "sv-SE" : "en-GB", { weekday: style, timeZone: "UTC" });
+
+/** Is `time` inside [open, close)? A close before open means after midnight. */
+const within = (time, [open, close]) => (close > open ? time >= open && time < close : time >= open);
+
+/** Status for the chip: lunch first, then general opening hours. */
+function openState(r) {
+  const wd = menus.weekdayIndex;
+  const open = r.hours?.[wd];
+  const lunch = r.lunch?.[wd];
+  const time = nowTime();
+  if (!r.hours) return { cls: "unknown", text: t("chip.unknown"), isOpen: false, lunchNow: false };
+  if (isOtherDay()) {
+    // Another day: show that day's hours; "open" means open at some point that day.
+    if (lunch) return { cls: "later", text: t("chip.lunchRange", { range: range(lunch) }), isOpen: true, lunchNow: false };
+    if (open) return { cls: "later", text: t("chip.openRange", { range: range(open) }), isOpen: true, lunchNow: false };
+    return { cls: "closed", text: t("chip.closedDay"), isOpen: false, lunchNow: false };
+  }
+  // Still open from yesterday evening (e.g. Friday 10:00–04:00, now Saturday 01:00)?
+  const prev = r.hours[(wd + 6) % 7];
+  if (prev && prev[1] < prev[0] && time < prev[1]) {
+    return { cls: "open-soft", text: t("chip.openUntil", { time: prev[1] }), isOpen: true, lunchNow: false };
+  }
+  const isOpen = !!open && within(time, open);
+  if (lunch && time >= lunch[0] && time < lunch[1]) {
+    return { cls: "open", text: t("chip.lunchUntil", { time: lunch[1] }), isOpen: true, lunchNow: true };
+  }
+  if (lunch && time < lunch[0]) {
+    return { cls: isOpen ? "open-soft" : "later", text: t("chip.lunchFrom", { time: lunch[0] }), isOpen, lunchNow: false };
+  }
+  if (isOpen) {
+    return { cls: "open-soft", text: lunch ? t("chip.lunchOver", { time: open[1] }) : t("chip.openUntil", { time: open[1] }), isOpen, lunchNow: false };
+  }
+  if (open && time < open[0]) return { cls: "later", text: t("chip.opensAt", { time: open[0] }), isOpen, lunchNow: false };
+  return { cls: "closed", text: open ? t("chip.closedNow") : t("chip.closedToday"), isOpen, lunchNow: false };
 }
 
 /* ---------- helpers ---------- */
@@ -54,23 +373,24 @@ function toast(msg) {
 
 /* ---------- card pieces ---------- */
 function busyBlock(b) {
-  const meta = b.count
-    ? `${b.count} report${b.count === 1 ? "" : "s"} · latest ${b.minutesAgo === 0 ? "just now" : `${b.minutesAgo} min ago`}`
-    : "Be the first to report";
+  const ago = b.minutesAgo === 0 ? t("busy.justNow") : t("busy.minAgo", { n: b.minutesAgo });
+  const meta = b.count ? `${t("busy.reports")(b.count)} · ${t("busy.latest", { ago })}` : t("busy.first");
   return `
     <div class="busy" data-level="${b.level ?? ""}">
       <div class="busy-top">
-        <span class="busy-label">${esc(b.level ? b.label : "No recent reports")}</span>
+        <span class="busy-label">${esc(b.level ? levelLabel(b.level) : t("busy.none"))}</span>
         <span class="busy-meta">${esc(meta)}</span>
       </div>
       <div class="meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
     </div>`;
 }
 
-function dishItem(d) {
+function dishItem(dish) {
+  // Some restaurants publish their own English text; otherwise dishes stay in Swedish.
+  const d = lang === "en" && dish.en ? { ...dish, ...dish.en } : dish;
   const tags = [
     d.category ? `<span class="tag">${esc(d.category)}</span>` : "",
-    d.veg ? `<span class="tag veg" title="Detected from the menu text">Veg</span>` : "",
+    d.veg ? `<span class="tag veg" title="${esc(t("dish.vegHint"))}">${esc(t("dish.veg"))}</span>` : "",
   ].join("");
   return `
     <li class="dish ${d.veg ? "is-veg" : ""}">
@@ -80,106 +400,342 @@ function dishItem(d) {
         ${d.price ? `<span class="dish-price">${esc(d.price)}</span>` : ""}
       </div>
       ${d.description ? `<span class="dish-desc">${esc(d.description)}</span>` : ""}
-      ${d.allergens.length ? `<span class="allergens">Contains: ${esc(d.allergens.join(", "))}</span>` : ""}
+      ${d.allergens.length ? `<span class="allergens">${esc(t("dish.contains", { list: d.allergens.join(", ") }))}</span>` : ""}
     </li>`;
 }
 
+const MENU_MESSAGES = {
+  none: "menu.none", no_lunch: "menu.noLunch", error: "menu.error",
+  old_week: "menu.oldWeek", not_published: "menu.notPublished",
+};
+
 function menuBlock(r) {
   const m = r.menu;
-  const body = m.status === "ok"
-    ? `<ul class="dishes">${m.dishes.map(dishItem).join("")}</ul>
-       <p class="no-veg">No vegetarian dish found on today's menu.</p>`
-    : `<div class="notice">${esc(m.message)} <a href="${esc(r.menuUrl)}" target="_blank" rel="noopener">Check their site</a>.</div>`;
-  return `${body}<p class="price-line">${esc(r.price)}</p>`;
+  let body;
+  if (m.status === "ok") {
+    body = `<ul class="dishes">${m.dishes.map(dishItem).join("")}</ul>
+       <p class="no-veg">${esc(t("menu.noVeg"))}</p>`;
+  } else if (m.status === "none") {
+    body = `<p class="menu-none">${esc(t("menu.none"))}</p>`;
+  } else {
+    const link = r.menuUrl || r.website;
+    body = `<div class="notice">${esc(t(MENU_MESSAGES[m.status] ?? "menu.error", { week: m.week }))}
+      ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t("menu.checkSite"))}</a>.` : ""}</div>`;
+  }
+  const price = loc(r.price);
+  return `${body}${price ? `<p class="price-line">${esc(price)}</p>` : ""}`;
+}
+
+function hoursBlock(r) {
+  if (!r.hours) return "";
+  const wd = menus.weekdayIndex;
+  const today = r.hours[wd];
+  const rows = r.hours.map((h, i) => {
+    const lunch = r.lunch?.[i];
+    return `<tr class="${i === wd ? "is-today" : ""}">
+        <th scope="row">${esc(weekdayName(i))}</th>
+        <td>${h ? esc(range(h)) : esc(t("hours.closed"))}</td>
+        <td class="lunch-col">${lunch ? esc(t("hours.lunch", { range: range(lunch) })) : ""}</td>
+      </tr>`;
+  }).join("");
+  const note = loc(r.hoursNote);
+  return `
+    <details class="hours">
+      <summary>${esc(t("hours.title"))} · <span>${esc(today ? t("hours.today", { range: range(today) }) : t("hours.todayClosed"))}</span></summary>
+      <table>${rows}</table>
+      ${note ? `<p class="hours-note">${esc(note)}</p>` : ""}
+    </details>`;
 }
 
 function reportBlock(r) {
-  const btns = Object.entries(menus.levels).map(([lvl, label]) => `
+  const btns = [1, 2, 3, 4].map((lvl) => `
       <button type="button" data-report="${esc(r.id)}" data-level="${lvl}">
-        <i style="background:${BUSY_COLORS[lvl]}"></i>${esc(label)}
+        <i style="background:${BUSY_COLORS[lvl]}"></i>${esc(levelLabel(lvl))}
       </button>`).join("");
+  const links = [
+    r.menuUrl ? `<a href="${esc(r.menuUrl)}" target="_blank" rel="noopener">${esc(t("card.menuSource"))}</a>` : "",
+    r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">${esc(t("card.website"))}</a>` : "",
+  ].join("");
   return `
     <div class="report">
-      <p class="report-q">How busy is ${esc(r.short)} right now?</p>
+      <p class="report-q">${esc(t("card.reportQ", { name: r.short }))}</p>
       <div class="report-btns">${btns}</div>
-      <div class="card-links">
-        <a href="${esc(r.menuUrl)}" target="_blank" rel="noopener">Menu source ↗</a>
-        <a href="${esc(r.website)}" target="_blank" rel="noopener">Restaurant website ↗</a>
-      </div>
+      ${links ? `<div class="card-links">${links}</div>` : ""}
     </div>`;
 }
 
+/* ---------- ratings & reviews ---------- */
+const starsText = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+
+function ratingBadge(id) {
+  const r = ratings[id];
+  if (!r?.count) return `<span class="rating-none">${esc(t("rating.none"))}</span>`;
+  return `<span class="rating-stars" aria-label="${esc(t("rating.aria", { avg: r.avg }))}">★ ${r.avg.toFixed(1)}</span>
+    <span class="rating-count">· ${esc(t("rating.count")(r.count))}</span>`;
+}
+
+function reviewsBlock(r) {
+  const open = openReviews.has(r.id);
+  return `
+    <details class="reviews" data-reviews="${esc(r.id)}" ${open ? "open" : ""}>
+      <summary>${esc(t("reviews.title"))}</summary>
+      <div data-reviews-body="${esc(r.id)}">${open && reviewLists[r.id] ? reviewsBody(r.id) : `<p class="muted">${esc(t("reviews.loading"))}</p>`}</div>
+    </details>`;
+}
+
+function ago(at) {
+  const min = Math.round((Date.now() - at) / 60_000);
+  if (min < 60) return t("ago.minutes")(min);
+  if (min < 24 * 60) return t("ago.hours")(Math.round(min / 60));
+  return t("ago.days")(Math.round(min / (24 * 60)));
+}
+
+function reviewsBody(id) {
+  const draft = drafts[id] ?? { stars: 0, text: "" };
+  const stars = [1, 2, 3, 4, 5].map((n) => `
+      <label class="star" title="${esc(t("reviews.star")(n))}">
+        <input type="radio" name="stars-${esc(id)}" value="${n}" ${draft.stars === n ? "checked" : ""}>
+        <span aria-hidden="true">★</span><span class="sr-only">${esc(t("reviews.star")(n))}</span>
+      </label>`).join("");
+  const list = (reviewLists[id] ?? []).filter((rv) => !reported.has(rv.id));
+  const items = list.length
+    ? list.map((rv) => `
+      <li class="review">
+        <div class="review-top">
+          <span class="review-stars" aria-label="${esc(t("reviews.star")(rv.stars))}">${starsText(rv.stars)}</span>
+          <span class="review-meta">${esc(ago(rv.at))}${rv.lang !== lang ? ` · ${esc(t(rv.lang === "sv" ? "reviews.inSwedish" : "reviews.inEnglish"))}` : ""}</span>
+          <button type="button" class="review-flag" data-flag="${esc(rv.id)}" data-flag-for="${esc(id)}">${esc(t("reviews.report"))}</button>
+        </div>
+        <p class="review-text">${esc(rv.text)}</p>
+      </li>`).join("")
+    : `<li class="muted">${esc(t("reviews.empty"))}</li>`;
+  return `
+    <form class="review-form" data-review-form="${esc(id)}">
+      <fieldset class="stars-input"><legend>${esc(t("reviews.yourRating"))}</legend>${stars}</fieldset>
+      <textarea name="text" maxlength="280" rows="2" placeholder="${esc(t("reviews.placeholder"))}">${esc(draft.text)}</textarea>
+      <div class="review-form-foot">
+        <span class="hint">${esc(t("reviews.hint"))}</span>
+        <span class="counter">${draft.text.length}/280</span>
+        <button type="submit">${esc(t("reviews.submit"))}</button>
+      </div>
+    </form>
+    <ul class="review-list">${items}</ul>`;
+}
+
+function renderReviews(id) {
+  const body = document.querySelector(`[data-reviews-body="${CSS.escape(id)}"]`);
+  if (body) body.innerHTML = reviewsBody(id);
+}
+
+function renderRatings() {
+  for (const el of document.querySelectorAll("[data-rating]")) el.innerHTML = ratingBadge(el.dataset.rating);
+}
+
+async function loadRatings() {
+  try {
+    const res = await fetch("/api/reviews");
+    if (res.ok) { ratings = await res.json(); renderRatings(); }
+  } catch { /* offline */ }
+}
+
+async function loadReviews(id) {
+  try {
+    const res = await fetch(`/api/reviews?restaurant=${encodeURIComponent(id)}`);
+    if (res.ok) { reviewLists[id] = await res.json(); renderReviews(id); }
+  } catch { /* offline */ }
+}
+
+async function submitReview(form) {
+  const id = form.dataset.reviewForm;
+  const draft = drafts[id] ?? { stars: 0, text: "" };
+  const button = form.querySelector("button[type=submit]");
+  if (!draft.stars) return toast(t("review.err.invalid_stars"));
+  button.disabled = true;
+  try {
+    const res = await fetch("/api/reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ restaurant: id, stars: draft.stars, text: draft.text, lang }),
+    });
+    const body = await res.json();
+    if (!res.ok) return toast(t(`review.err.${body.error}`) === `review.err.${body.error}` ? t("toast.error") : t(`review.err.${body.error}`));
+    delete drafts[id];
+    ratings[id] = body.rating;
+    if (body.review) reviewLists[id] = [body.review, ...(reviewLists[id] ?? [])];
+    renderRatings();
+    renderReviews(id);
+    toast(t("toast.reviewThanks"));
+  } catch {
+    toast(t("toast.offline"));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function flagReview(reviewId, restaurant) {
+  reported.add(reviewId);
+  renderReviews(restaurant);
+  toast(t("toast.reportThanks"));
+  try {
+    await fetch("/api/reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "flag", restaurant, id: reviewId }),
+    });
+  } catch { /* best effort */ }
+}
+
+// <details> toggle events don't bubble, so listen in the capture phase.
+document.addEventListener("toggle", (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLDetailsElement) || !el.dataset.reviews) return;
+  const id = el.dataset.reviews;
+  if (el.open) { openReviews.add(id); loadReviews(id); } else openReviews.delete(id);
+}, true);
+
+document.addEventListener("input", (e) => {
+  const form = e.target.closest("[data-review-form]");
+  if (!form) return;
+  const id = form.dataset.reviewForm;
+  const draft = (drafts[id] ??= { stars: 0, text: "" });
+  if (e.target.type === "radio") draft.stars = Number(e.target.value);
+  if (e.target.name === "text") {
+    draft.text = e.target.value;
+    form.querySelector(".counter").textContent = `${draft.text.length}/280`;
+  }
+});
+
+document.addEventListener("submit", (e) => {
+  const form = e.target.closest("[data-review-form]");
+  if (!form) return;
+  e.preventDefault();
+  submitReview(form);
+});
+
 /* ---------- rendering ---------- */
+const AREAS = {
+  campus: { en: "On campus", sv: "På campus" },
+  valhallavagen: { en: "On Valhallavägen, next to campus", sv: "På Valhallavägen, intill campus" },
+};
+
 function renderCards() {
-  document.getElementById("cards").innerHTML = menus.restaurants.map((r) => `
-    <article class="card" id="r-${esc(r.id)}">
+  let lastArea = null;
+  document.getElementById("cards").innerHTML = menus.restaurants.map((r) => {
+    const heading = r.area !== lastArea && AREAS[r.area] ? `<h2 class="area-title">${esc(loc(AREAS[r.area]))}</h2>` : "";
+    lastArea = r.area;
+    return heading + card(r);
+  }).join("") + `<p class="nothing-open">${esc(t(isOtherDay() ? "nothingOpenDay" : "nothingOpen"))}</p>`;
+  renderChips();
+}
+
+function card(r) {
+  return `
+    <article class="card ${r.menu.status === "none" ? "no-menu" : ""}" id="r-${esc(r.id)}" data-card="${esc(r.id)}">
       <div class="card-head">
         <div>
-          <h2>${esc(r.name)}</h2>
-          <p class="addr">${esc(r.address)} · <button type="button" data-focus="${esc(r.id)}">Show on map</button></p>
+          <h3>${esc(r.name)}</h3>
+          <span class="rating" data-rating="${esc(r.id)}">${ratingBadge(r.id)}</span>
+          <p class="addr">${esc(loc(r.kind))}${r.kind ? " · " : ""}${esc(r.address)} ·
+            <button type="button" data-focus="${esc(r.id)}">${esc(t("card.showMap"))}</button></p>
         </div>
         <span data-chip="${esc(r.id)}"></span>
       </div>
       <div data-busy="${esc(r.id)}">${busyBlock(busyOf(r.id))}</div>
       ${menuBlock(r)}
+      ${hoursBlock(r)}
+      ${reviewsBlock(r)}
       ${reportBlock(r)}
-    </article>`).join("");
-  renderChips();
+    </article>`;
 }
 
 function renderChips() {
   for (const r of menus.restaurants) {
-    const s = lunchState(r);
+    const s = openState(r);
     const el = document.querySelector(`[data-chip="${CSS.escape(r.id)}"]`);
     if (el) el.innerHTML = `<span class="chip ${s.cls}">${esc(s.text)}</span>`;
+    document.querySelector(`[data-card="${CSS.escape(r.id)}"]`)?.classList.toggle("is-closed", !s.isOpen);
   }
 }
 
 function renderStats() {
   const rs = menus.restaurants;
-  const serving = rs.filter((r) => lunchState(r).open).length;
+  const states = rs.map(openState);
   const reported = rs.filter((r) => busyOf(r.id).level);
   const quietest = reported.sort((a, b) => busyOf(a.id).score - busyOf(b.id).score)[0];
   const vegCount = rs.reduce((n, r) => n + r.menu.dishes.filter((d) => d.veg).length, 0);
-  const stats = [
-    `<strong>${rs.length}</strong> restaurants`,
-    `<strong>${serving}</strong> serving lunch now`,
-    `<strong>${vegCount}</strong> vegetarian dishes today`,
-  ];
-  if (quietest) stats.push(`Quietest right now: <strong>${esc(quietest.short)}</strong>`);
+  const open = states.filter((s) => s.isOpen).length;
+  const stats = isOtherDay()
+    ? [
+      t("stats.places", { n: rs.length }),
+      t("stats.openDay", { n: open, weekday: esc(weekdayName(menus.weekdayIndex)) }),
+      t("stats.vegDay", { n: vegCount }),
+    ]
+    : [
+      t("stats.places", { n: rs.length }),
+      t("stats.open", { n: open }),
+      t("stats.lunch", { n: states.filter((s) => s.lunchNow).length }),
+      t("stats.veg", { n: vegCount }),
+    ];
+  if (quietest && !isOtherDay()) stats.push(t("stats.quietest", { name: esc(quietest.short) }));
   document.getElementById("stats").innerHTML = stats.map((s) => `<span class="stat">${s}</span>`).join("");
 }
 
 function renderHeader() {
+  document.querySelector('[data-i18n="toolbar.open"], [data-i18n="toolbar.openDay"]')
+    ?.setAttribute("data-i18n", isOtherDay() ? "toolbar.openDay" : "toolbar.open");
+  applyStaticText();
   const d = new Date(`${menus.date}T12:00:00Z`);
-  const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-  document.getElementById("today-date").textContent = `${menus.weekday} ${date} · Week ${menus.week}`;
+  const date = d.toLocaleDateString(lang === "sv" ? "sv-SE" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  const weekday = weekdayName(menus.weekdayIndex);
+  document.getElementById("today-date").textContent =
+    t("header.date", { weekday: weekday[0].toUpperCase() + weekday.slice(1), date, week: menus.week });
   const fetched = new Date(menus.fetchedAt).toLocaleTimeString("sv-SE", {
     timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" });
-  document.getElementById("updated").textContent = `Menus checked ${fetched}`;
+  document.getElementById("updated").textContent = t("updated", { time: fetched });
 }
 
 /* ---------- map ---------- */
 function pinIcon(r) {
+  const open = openState(r).isOpen;
+  const bg = `background:${colorOf(busyOf(r.id))}`;
+  // Places with a daily menu get a lettered pin; the rest a small dot, so the
+  // cluster around Östra station stays readable.
+  if (r.menu.status === "none") {
+    return L.divIcon({
+      className: "",
+      html: `<div class="dot ${open ? "" : "pin-closed"}" style="${bg}"></div>`,
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+      popupAnchor: [0, -8],
+    });
+  }
   return L.divIcon({
     className: "",
-    html: `<div class="pin" style="background:${colorOf(busyOf(r.id))}"><span>${esc(r.short.charAt(0))}</span></div>`,
-    iconSize: [38, 38],
-    iconAnchor: [19, 40],
-    popupAnchor: [0, -38],
+    html: `<div class="pin ${open ? "" : "pin-closed"}" style="${bg}"><span>${esc(r.short.charAt(0))}</span></div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 30],
+    popupAnchor: [0, -28],
   });
 }
 
 function popupHtml(r) {
   const b = busyOf(r.id);
-  const first = r.menu.dishes.slice(0, 2).map((d) => `<p>• ${esc(d.title)}</p>`).join("");
+  const s = openState(r);
+  const first = r.menu.dishes.slice(0, 2)
+    .map((d) => `<p>• ${esc(lang === "en" && d.en ? d.en.title : d.title)}</p>`).join("");
   return `<div class="popup">
       <h3>${esc(r.name)}</h3>
-      <p><strong style="color:${colorOf(b)}">${esc(b.level ? b.label : "No recent reports")}</strong>
-         · lunch ${esc(r.lunchHours[0])}–${esc(r.lunchHours[1])}</p>
+      <p>${esc(s.text)}</p>
+      <p><strong style="color:${colorOf(b)}">${esc(b.level ? levelLabel(b.level) : t("busy.none"))}</strong></p>
       ${first}
-      <p><button type="button" data-goto="${esc(r.id)}">See full menu ↓</button></p>
+      <p><button type="button" data-goto="${esc(r.id)}">${esc(t("popup.seeCard"))}</button></p>
     </div>`;
+}
+
+function renderLegend() {
+  document.getElementById("legend").innerHTML =
+    [1, 2, 3, 4].map((lvl) => `<li><i style="background:${BUSY_COLORS[lvl]}"></i>${esc(levelLabel(lvl))}</li>`).join("") +
+    `<li><i style="background:${BUSY_COLORS.none}"></i>${esc(t("legend.none"))}</li>`;
 }
 
 function initMap() {
@@ -195,20 +751,22 @@ function initMap() {
     const btn = e.popup.getElement()?.querySelector("[data-goto]");
     if (btn) btn.addEventListener("click", () => gotoCard(btn.dataset.goto));
   });
-  document.getElementById("legend").innerHTML =
-    Object.entries(menus.levels).map(([lvl, label]) => `<li><i style="background:${BUSY_COLORS[lvl]}"></i>${esc(label)}</li>`).join("") +
-    `<li><i style="background:${BUSY_COLORS.none}"></i>No reports</li>`;
+  renderLegend();
+}
+
+function fitMap() {
+  map.invalidateSize();
+  map.fitBounds(menus.restaurants.map((r) => [r.lat, r.lng]), { padding: [30, 30], maxZoom: 17, animate: false });
 }
 
 function renderMap() {
   if (!map) initMap();
   for (const r of menus.restaurants) {
-    if (markers[r.id]) markers[r.id].setIcon(pinIcon(r)).setPopupContent(popupHtml(r));
-    else markers[r.id] = L.marker([r.lat, r.lng], { icon: pinIcon(r), title: r.name, alt: r.name }).addTo(map).bindPopup(popupHtml(r));
+    if (markers[r.id]) markers[r.id].setIcon(pinIcon(r));
+    else markers[r.id] = L.marker([r.lat, r.lng], { icon: pinIcon(r), title: r.name, alt: r.name, zIndexOffset: r.menu.status === "none" ? 0 : 1000 }).addTo(map).bindPopup(() => popupHtml(r)); // content built when opened
   }
-  if (!renderMap.fitted) {
-    map.invalidateSize();
-    map.fitBounds(menus.restaurants.map((r) => [r.lat, r.lng]), { padding: [40, 40], maxZoom: 17, animate: false });
+  if (!renderMap.fitted && isMapVisible()) {
+    fitMap();
     renderMap.fitted = true;
   }
 }
@@ -220,23 +778,44 @@ function applyBusy(id, summary) {
   if (!r) return;
   const slot = document.querySelector(`[data-busy="${CSS.escape(id)}"]`);
   if (slot) slot.innerHTML = busyBlock(summary);
-  if (markers[id]) markers[id].setIcon(pinIcon(r)).setPopupContent(popupHtml(r));
+  if (markers[id]) markers[id].setIcon(pinIcon(r));
 }
+
+/* ---------- mobile list / map tabs ---------- */
+const mobileQuery = matchMedia("(max-width: 960px)");
+const isMapVisible = () => !mobileQuery.matches || document.body.classList.contains("view-map");
+
+function setView(view) {
+  document.body.classList.toggle("view-map", view === "map");
+  history.replaceState(null, "", view === "map" ? "#map" : location.pathname + location.search);
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === view)));
+  if (view === "map" && map) {
+    // The map was hidden, so Leaflet has to re-measure it.
+    requestAnimationFrame(() => {
+      if (renderMap.fitted) map.invalidateSize();
+      else { fitMap(); renderMap.fitted = true; }
+    });
+  }
+  if (mobileQuery.matches) document.querySelector(".view-tabs")?.scrollIntoView({ block: "start" });
+}
+mobileQuery.addEventListener("change", () => { if (map) requestAnimationFrame(() => map.invalidateSize()); });
 
 /* ---------- data ---------- */
 async function loadMenus() {
   try {
     const res = await fetch(`/api/menus?date=${targetDate()}`);
     if (!res.ok) throw new Error(String(res.status));
-    menus = await res.json();
+    const data = await res.json();
+    if (data.date !== targetDate()) return; // a newer day was picked meanwhile
+    menus = data;
+    document.getElementById("cards").classList.remove("loading");
     renderHeader();
     renderCards();
     renderMap();
     renderStats();
   } catch {
     if (!menus) {
-      document.getElementById("cards").innerHTML =
-        `<div class="notice warn">Couldn't load the menus. Try reloading the page in a moment.</div>`;
+      document.getElementById("cards").innerHTML = `<div class="notice warn">${esc(t("load.error"))}</div>`;
     }
   }
 }
@@ -258,6 +837,7 @@ loadBusy.sentAt = {};
 
 async function report(id, level, btn) {
   const group = btn.closest(".report-btns");
+  const name = menus.restaurants.find((r) => r.id === id)?.short ?? "";
   group.querySelectorAll("button").forEach((b) => (b.disabled = true));
   try {
     const res = await fetch("/api/busy", {
@@ -273,12 +853,12 @@ async function report(id, level, btn) {
     }
     if (res.ok) {
       btn.classList.add("sent");
-      toast("Thanks, your report is in!");
+      toast(t("toast.thanks"));
     } else {
-      toast(body.error || "Something went wrong.");
+      toast(res.status === 429 ? t("toast.cooldown", { name }) : t("toast.error"));
     }
   } catch {
-    toast("Couldn't send your report. Are you online?");
+    toast(t("toast.offline"));
   } finally {
     setTimeout(() => group.querySelectorAll("button").forEach((b) => (b.disabled = false)), 1500);
   }
@@ -287,14 +867,23 @@ async function report(id, level, btn) {
 function focusRestaurant(id) {
   const m = markers[id];
   if (!m) return;
-  document.querySelector(".map-col").scrollIntoView({ behavior: "smooth", block: "start" });
-  map.setView(m.getLatLng(), 17, { animate: true });
-  m.openPopup();
+  if (mobileQuery.matches) setView("map");
+  else document.querySelector(".map-col").scrollIntoView({ behavior: "smooth", block: "start" });
+  requestAnimationFrame(() => {
+    map.setView(m.getLatLng(), 17, { animate: true });
+    m.openPopup();
+  });
 }
 
 function gotoCard(id) {
+  if (mobileQuery.matches) setView("list");
   const card = document.getElementById(`r-${id}`);
   if (!card) return;
+  // Showing a closed place's card even when "open now only" hides it.
+  if (card.classList.contains("is-closed") && openToggle.checked) {
+    openToggle.checked = false;
+    applyFilters();
+  }
   card.scrollIntoView({ behavior: "smooth", block: "start" });
   card.classList.add("flash");
   setTimeout(() => card.classList.remove("flash"), 1600);
@@ -306,29 +895,52 @@ document.addEventListener("click", (e) => {
   if (rep) return report(rep.dataset.report, rep.dataset.level, rep);
   const f = e.target.closest("[data-focus]");
   if (f) return focusRestaurant(f.dataset.focus);
+  const fl = e.target.closest("[data-flag]");
+  if (fl) return flagReview(fl.dataset.flag, fl.dataset.flagFor);
   const g = e.target.closest("[data-goto]");
   if (g) return gotoCard(g.dataset.goto);
+  const v = e.target.closest("[data-view]");
+  if (v) return setView(v.dataset.view);
+  const l = e.target.closest("[data-lang]");
+  if (l) return setLang(l.dataset.lang);
+  const day = e.target.closest("[data-date]");
+  if (day) return chooseDate(day.dataset.date);
 });
 
 const vegToggle = document.getElementById("veg-only");
-try { vegToggle.checked = localStorage.getItem("vegOnly") === "1"; } catch { /* storage blocked */ }
-const applyVeg = () => {
-  document.getElementById("cards").classList.toggle("hide-meat", vegToggle.checked);
-  try { localStorage.setItem("vegOnly", vegToggle.checked ? "1" : "0"); } catch { /* ignore */ }
-};
-vegToggle.addEventListener("change", applyVeg);
-applyVeg();
+const openToggle = document.getElementById("open-only");
+try {
+  vegToggle.checked = localStorage.getItem("vegOnly") === "1";
+  openToggle.checked = localStorage.getItem("openOnly") === "1";
+} catch { /* storage blocked */ }
+function applyFilters() {
+  const cards = document.getElementById("cards");
+  cards.classList.toggle("hide-meat", vegToggle.checked);
+  cards.classList.toggle("open-only", openToggle.checked);
+  try {
+    localStorage.setItem("vegOnly", vegToggle.checked ? "1" : "0");
+    localStorage.setItem("openOnly", openToggle.checked ? "1" : "0");
+  } catch { /* ignore */ }
+}
+vegToggle.addEventListener("change", applyFilters);
+openToggle.addEventListener("change", applyFilters);
+applyFilters();
 
 function tick() {
   document.getElementById("clock").textContent = stockholmNow().time;
   if (menus) {
     renderChips();
     renderStats();
-    if (menus.date !== targetDate()) loadMenus(); // the day changed while the tab was open
+    for (const r of menus.restaurants) markers[r.id]?.setIcon(pinIcon(r));
+    if (menus.date !== targetDate()) { renderDayPicker(); loadMenus(); } // the day changed while the tab was open
   }
 }
 
-Promise.all([loadBusy(), loadMenus()]).then(() => { if (menus) renderMap(); });
+applyStaticText();
+renderDayPicker();
+if (location.hash === "#map") setView("map");
+Promise.all([loadBusy(), loadMenus(), loadRatings()]).then(() => { if (menus) renderMap(); });
+setInterval(loadRatings, 5 * 60_000);
 tick();
 setInterval(tick, 30_000);
 setInterval(loadBusy, 30_000);          // crowd levels change quickly

@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KTH Lunch</title>
-  <meta name="description" content="Today's lunch menus and how busy the restaurants are on KTH campus.">
+  <meta name="description" content="Today's lunch menus, opening hours and how busy the restaurants are on KTH campus. Dagens lunch, öppettider och köläge på KTH Campus.">
+  <meta name="theme-color" content="#000061">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -26,29 +27,48 @@
         </span>
         <span class="brand-text">KTH <strong>Lunch</strong></span>
       </a>
-      <div class="today">
-        <span id="today-date">Today</span>
-        <span class="clock" id="clock"></span>
+      <div class="topbar-right">
+        <div class="today">
+          <span id="today-date"></span>
+          <span class="clock" id="clock"></span>
+        </div>
+        <div class="lang" role="group" aria-label="Language / Språk">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="sv" aria-pressed="false">SV</button>
+        </div>
       </div>
     </div>
   </header>
 
   <section class="hero">
     <div class="wrap">
-      <h1>What's for lunch on campus?</h1>
-      <p class="lede">Today's menus from the restaurants at KTH Valhallavägen, plus live crowd reports from people standing in line. Seen the queue? Tap a button below to tell everyone else.</p>
+      <h1 data-i18n="hero.title">What's for lunch on campus?</h1>
+      <p class="lede" data-i18n="hero.lede"></p>
       <div class="stats" id="stats" aria-live="polite"></div>
     </div>
   </section>
 
+  <nav class="view-tabs" role="tablist" aria-label="View">
+    <button type="button" role="tab" data-view="list" aria-selected="true" data-i18n="tabs.list">List</button>
+    <button type="button" role="tab" data-view="map" aria-selected="false" data-i18n="tabs.map">Map</button>
+  </nav>
+
   <main class="wrap layout">
     <section class="cards-col" aria-label="Restaurants">
+      <nav class="days" id="days" aria-label="Day"></nav>
       <div class="toolbar">
-        <label class="toggle">
-          <input type="checkbox" id="veg-only">
-          <span class="toggle-track" aria-hidden="true"></span>
-          Vegetarian dishes only
-        </label>
+        <div class="filters">
+          <label class="toggle">
+            <input type="checkbox" id="open-only">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span data-i18n="toolbar.open">Open now only</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="veg-only">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span data-i18n="toolbar.veg">Vegetarian dishes only</span>
+          </label>
+        </div>
         <span class="updated" id="updated"></span>
       </div>
       <div id="cards" class="cards">
@@ -68,9 +88,8 @@
 
   <footer class="footer">
     <div class="wrap">
-      <p>Menus are collected automatically from each restaurant's website and may contain mistakes — check allergens with the staff.
-        Crowd levels are anonymous reports from visitors over the last 45 minutes.</p>
-      <p>An independent student project; not affiliated with KTH or the restaurants. Map data © OpenStreetMap contributors.</p>
+      <p data-i18n="footer.1"></p>
+      <p data-i18n="footer.2"></p>
     </div>
   </footer>
 

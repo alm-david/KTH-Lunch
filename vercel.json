@@ -3,8 +3,12 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
-  "regions": ["arn1"],
+  "regions": [
+    "arn1"
+  ],
   "functions": {
-    "api/*.js": { "maxDuration": 30 }
+    "api/*.js": {
+      "maxDuration": 60
+    }
   }
 }

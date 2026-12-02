@@ -9,6 +9,9 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
+// Load .env if present (Node's built-in loader; Vercel sets variables itself).
+try { process.loadEnvFile(".env"); } catch { /* no .env: fine */ }
+
 const PORT = Number(process.env.PORT) || 3000;
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 
