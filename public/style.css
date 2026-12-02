@@ -383,3 +383,23 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; 
 .feedback-actions button.secondary { background: #fff; color: var(--kth-blue); }
 .feedback-actions button:disabled { opacity: .6; cursor: default; }
 .hp { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* ---------- collapsed cards ---------- */
+.card-head { cursor: pointer; }
+.card-head button, .card-head a { cursor: pointer; }
+.card-summary { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: -4px 20px 12px; font-size: .9rem; color: var(--muted); }
+.mini-busy { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text); }
+.mini-busy i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.card.is-open .card-summary { display: none; } /* the full crowd block and menu are shown instead */
+.card-body { padding-top: 2px; }
+.card-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px;
+  font: inherit; font-weight: 700; font-size: .95rem; color: var(--kth-blue); background: var(--kth-sky);
+  border: 0; border-top: 1px solid #c9e2f7; cursor: pointer;
+}
+.card-toggle:hover { background: #cfe7fb; }
+.card-toggle:focus-visible { outline: 3px solid var(--kth-light-blue); outline-offset: -3px; }
+.card-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.card.is-open .card-toggle { background: #fff; border-top-color: var(--line); color: var(--muted); }
+.card.is-open .card-toggle svg { transform: rotate(180deg); }
+@media (max-width: 600px) { .card-summary { margin: -2px 14px 10px; } }

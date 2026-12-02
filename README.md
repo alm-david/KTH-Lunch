@@ -13,6 +13,7 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 - **Live crowd levels.** Four buttons (Quiet, Some queue, Busy, Packed) collect reports. Newer reports count more, and reports older than 45 minutes are dropped.
 - **Ratings and reviews.** Visitors post 1–5 stars and an optional short comment, anonymously.
 - **Map.** Pins are coloured by crowd level. Phones get separate List and Map tabs.
+- **Compact list.** Each place starts collapsed to one line with its crowd level and number of dishes. Tap it to see the menu, hours and reviews. A search opens the places whose dishes match.
 - **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place and area. Places are sorted by rating by default, or by area, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
 - **Feedback box.** Visitors can send suggestions and report wrong information. Messages are private and go only to the maintainer.
 - **English and Swedish.** Some restaurants publish their own English dish names, and those are shown in English mode. Otherwise dishes appear as the restaurant wrote them.

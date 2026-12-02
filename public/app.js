@@ -9,6 +9,7 @@ let busy = {};        // restaurant id -> busy summary
 let ratings = {};     // restaurant id -> {avg, count}
 const reviewLists = {};       // restaurant id -> latest reviews, once loaded
 const openReviews = new Set(); // review panels left open across re-renders
+const expanded = new Set();    // cards the visitor opened (all start collapsed)
 const drafts = {};            // restaurant id -> {stars, text} being written
 const reported = new Set();   // review ids this visitor reported
 const markers = {};   // restaurant id -> Leaflet marker
@@ -83,6 +84,17 @@ const STRINGS = {
     "hours.closed": "Closed",
     "hours.lunch": "lunch {range}",
     "card.showMap": "Show on map",
+    "card.expand": "Show menu, hours & reviews",
+    "card.expandNoMenu": "Show hours & reviews",
+    "card.collapse": "Hide details",
+    "card.dishes": (n) => `${n} ${n === 1 ? "dish" : "dishes"} today`,
+    "card.dishesDay": (n) => `${n} ${n === 1 ? "dish" : "dishes"}`,
+    "card.vegCount": (n) => `${n} vegetarian`,
+    "card.matching": (n) => `${n} matching`,
+    "card.noMenu": "No online menu",
+    "card.menuMissing": "Menu not available",
+    "filter.expandAll": "Expand all",
+    "filter.collapseAll": "Collapse all",
     "card.reportQ": "How busy is {name} right now?",
     "card.menuSource": "Menu source ↗",
     "card.website": "Website ↗",
@@ -215,6 +227,17 @@ const STRINGS = {
     "hours.closed": "Stängt",
     "hours.lunch": "lunch {range}",
     "card.showMap": "Visa på kartan",
+    "card.expand": "Visa meny, öppettider och recensioner",
+    "card.expandNoMenu": "Visa öppettider och recensioner",
+    "card.collapse": "Dölj detaljer",
+    "card.dishes": (n) => `${n} ${n === 1 ? "rätt" : "rätter"} i dag`,
+    "card.dishesDay": (n) => `${n} ${n === 1 ? "rätt" : "rätter"}`,
+    "card.vegCount": (n) => `${n} ${n === 1 ? "vegetarisk" : "vegetariska"}`,
+    "card.matching": (n) => `${n} matchar`,
+    "card.noMenu": "Ingen meny på nätet",
+    "card.menuMissing": "Menyn saknas",
+    "filter.expandAll": "Visa alla",
+    "filter.collapseAll": "Dölj alla",
     "card.reportQ": "Hur mycket folk är det på {name} just nu?",
     "card.menuSource": "Menykälla ↗",
     "card.website": "Webbplats ↗",
@@ -723,12 +746,81 @@ function card(r) {
         </div>
         <span data-chip="${esc(r.id)}"></span>
       </div>
-      <div data-busy="${esc(r.id)}">${busyBlock(busyOf(r.id))}</div>
-      ${menuBlock(r)}
-      ${hoursBlock(r)}
-      ${reviewsBlock(r)}
-      ${reportBlock(r)}
+      <p class="card-summary" data-summary="${esc(r.id)}"></p>
+      <div class="card-body" id="body-${esc(r.id)}" hidden>
+        <div data-busy="${esc(r.id)}">${busyBlock(busyOf(r.id))}</div>
+        ${menuBlock(r)}
+        ${hoursBlock(r)}
+        ${reviewsBlock(r)}
+        ${reportBlock(r)}
+      </div>
+      <button type="button" class="card-toggle" data-toggle="${esc(r.id)}" aria-expanded="false" aria-controls="body-${esc(r.id)}">
+        <span class="card-toggle-label"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
     </article>`;
+}
+
+const miniBusy = (b) =>
+  `<span class="mini-busy"><i style="background:${colorOf(b)}"></i>${esc(b.level ? levelLabel(b.level) : t("busy.none"))}</span>`;
+
+/** One line under the card head: crowd level and what's on the menu. */
+function summaryHtml(r, view) {
+  const crowd = miniBusy(busyOf(r.id));
+  let menu;
+  if (r.menu.status === "none") menu = t("card.noMenu");
+  else if (r.menu.status !== "ok") menu = t("card.menuMissing");
+  else {
+    const visible = r.menu.dishes.filter((_, i) => view.dishes.has(i));
+    const filtering = filters.q.trim() || dishFiltersOn();
+    const veg = visible.filter((d) => d.veg).length;
+    menu = filtering
+      ? t("card.matching")(visible.length)
+      : `${t(isOtherDay() ? "card.dishesDay" : "card.dishes")(visible.length)}${veg ? ` · ${t("card.vegCount")(veg)}` : ""}`;
+  }
+  return `${crowd}<span class="mini-menu">${esc(menu)}</span>`;
+}
+
+/** Open or close a card. Search matches open it without remembering that. */
+function setCardOpen(el, open) {
+  const id = el.dataset.card;
+  const r = menus.restaurants.find((x) => x.id === id);
+  el.classList.toggle("is-open", open);
+  el.querySelector(".card-body").hidden = !open;
+  const btn = el.querySelector(".card-toggle");
+  btn.setAttribute("aria-expanded", String(open));
+  btn.querySelector(".card-toggle-label").textContent =
+    open ? t("card.collapse") : t(r?.menu.status === "none" ? "card.expandNoMenu" : "card.expand");
+}
+
+function toggleCard(id) {
+  const el = document.getElementById(`r-${id}`);
+  if (!el) return;
+  const open = !el.classList.contains("is-open");
+  if (open) expanded.add(id);
+  else expanded.delete(id);
+  autoOpened.delete(id);
+  setCardOpen(el, open);
+  renderExpandAll();
+}
+
+let autoOpened = new Set(); // opened because the search matched dishes inside
+
+function renderExpandAll() {
+  const btn = document.getElementById("expand-all");
+  if (!btn || !menus) return;
+  const visible = [...document.querySelectorAll(".card[data-card]:not([hidden])")];
+  const allOpen = visible.length > 0 && visible.every((c) => c.classList.contains("is-open"));
+  btn.textContent = t(allOpen ? "filter.collapseAll" : "filter.expandAll");
+  btn.dataset.mode = allOpen ? "collapse" : "expand";
+}
+
+function expandAll(open) {
+  document.querySelectorAll(".card[data-card]:not([hidden])").forEach((el) => {
+    if (open) expanded.add(el.dataset.card);
+    else { expanded.delete(el.dataset.card); autoOpened.delete(el.dataset.card); }
+    setCardOpen(el, open);
+  });
+  renderExpandAll();
 }
 
 function renderChips() {
@@ -861,6 +953,8 @@ function applyBusy(id, summary) {
   if (!r) return;
   const slot = document.querySelector(`[data-busy="${CSS.escape(id)}"]`);
   if (slot) slot.innerHTML = busyBlock(summary);
+  const mini = document.querySelector(`[data-summary="${CSS.escape(id)}"] .mini-busy`);
+  if (mini) mini.outerHTML = miniBusy(summary);
   if (markers[id]) markers[id].setIcon(pinIcon(r));
 }
 
@@ -965,6 +1059,8 @@ function gotoCard(id) {
   const card = document.getElementById(`r-${id}`);
   if (!card) return;
   if (card.hidden) clearFilters(); // the map can link to a place the filters hide
+  expanded.add(id);
+  setCardOpen(card, true);
   card.scrollIntoView({ behavior: "smooth", block: "start" });
   card.classList.add("flash");
   setTimeout(() => card.classList.remove("flash"), 1600);
@@ -990,6 +1086,13 @@ document.addEventListener("click", (e) => {
   if (fc) return toggleFilter(fc.dataset.filter);
   if (e.target.closest("#clear-filters")) return clearFilters();
   if (e.target.closest("[data-feedback]")) return openFeedback();
+  const tg = e.target.closest("[data-toggle]");
+  if (tg) return toggleCard(tg.dataset.toggle);
+  const ea = e.target.closest("#expand-all");
+  if (ea) return expandAll(ea.dataset.mode !== "collapse");
+  // The card head works as a toggle too, except for its own buttons and links.
+  const head = e.target.closest(".card-head");
+  if (head && !e.target.closest("button, a") && !getSelection().toString()) return toggleCard(head.closest(".card").dataset.card);
   if (e.target.closest("#clear-search")) { searchInput.value = ""; filters.q = ""; saveFilters(); applyFilters(); searchInput.focus(); }
 });
 
@@ -1133,6 +1236,12 @@ function applyFilters() {
     el.hidden = !show;
     if (show) shown++;
     el.querySelector("h3").innerHTML = highlight(r.name);
+    el.querySelector(".card-summary").innerHTML = summaryHtml(r, res[r.id]);
+    // While searching, open cards whose dishes match, so the matches are visible.
+    const auto = Boolean(filters.q.trim()) && matches.size > 0;
+    if (auto && !expanded.has(r.id)) autoOpened.add(r.id);
+    if (!auto) autoOpened.delete(r.id);
+    setCardOpen(el, expanded.has(r.id) || autoOpened.has(r.id));
     el.querySelectorAll(".dish").forEach((li) => {
       const i = Number(li.dataset.dish);
       li.hidden = !dishes.has(i);
@@ -1160,6 +1269,7 @@ function applyFilters() {
     : t("filter.count", { n: shown, total });
   document.getElementById("no-results").hidden = shown > 0;
   document.getElementById("clear-filters").hidden = !anyFilterOn();
+  renderExpandAll();
 }
 
 const FILTER_CHIPS = [
