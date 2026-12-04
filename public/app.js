@@ -33,13 +33,14 @@ const STRINGS = {
     "filter.restaurants": "Restaurants",
     "filter.cafes": "Cafés",
     "filter.fastfood": "Pizza & kebab",
+    "filter.pubs": "Student pubs",
     "filter.microwaves": "Microwaves",
     "filter.mwCount": (n) => ` · ${n} microwave ${n === 1 ? "spot" : "spots"}`,
     "mw.title": "Microwaves for students",
     "mw.intro": "KTH lists these microwave ovens as open to all students. It doesn't say how many there are in each place. Many chapter halls (sektionslokaler) also have microwaves for their members.",
     "mw.source": "Source: KTH ↗",
     "filter.campus": "On campus",
-    "filter.valhallavagen": "Valhallavägen",
+    "filter.nearby": "In the vicinity",
     "filter.count": "{n} of {total} places",
     "filter.countAll": "{n} places",
     "filter.clear": "Clear filters",
@@ -75,6 +76,7 @@ const STRINGS = {
     "chip.closedNow": "Closed now",
     "chip.closedToday": "Closed today",
     "chip.unknown": "Hours unknown",
+    "chip.pub": "Pub nights vary",
     "menu.none": "No daily menu online.",
     "menu.noLunch": "No lunch menu today.",
     "menu.error": "Couldn't fetch the menu right now.",
@@ -186,13 +188,14 @@ const STRINGS = {
     "filter.restaurants": "Restauranger",
     "filter.cafes": "Kaféer",
     "filter.fastfood": "Pizza & kebab",
+    "filter.pubs": "Studentpubar",
     "filter.microwaves": "Mikrovågsugnar",
     "filter.mwCount": (n) => ` · ${n} ${n === 1 ? "plats" : "platser"} med mikro`,
     "mw.title": "Mikrovågsugnar för studenter",
     "mw.intro": "Enligt KTH får alla studenter använda de här mikrovågsugnarna. KTH anger inte hur många det finns på varje plats. Många sektionslokaler har också mikrovågsugnar för sina medlemmar.",
     "mw.source": "Källa: KTH ↗",
     "filter.campus": "På campus",
-    "filter.valhallavagen": "Valhallavägen",
+    "filter.nearby": "I närheten",
     "filter.count": "{n} av {total} ställen",
     "filter.countAll": "{n} ställen",
     "filter.clear": "Rensa filter",
@@ -228,6 +231,7 @@ const STRINGS = {
     "chip.closedNow": "Stängt nu",
     "chip.closedToday": "Stängt i dag",
     "chip.unknown": "Okända öppettider",
+    "chip.pub": "Pubkvällar varierar",
     "menu.none": "Ingen dagsmeny på nätet.",
     "menu.noLunch": "Ingen lunchmeny i dag.",
     "menu.error": "Kunde inte hämta menyn just nu.",
@@ -449,7 +453,7 @@ function openState(r) {
   const open = r.hours?.[wd];
   const lunch = r.lunch?.[wd];
   const time = nowTime();
-  if (!r.hours) return { cls: "unknown", text: t("chip.unknown"), isOpen: false, lunchNow: false };
+  if (!r.hours) return { cls: "unknown", text: t(kindGroup(r) === "pub" ? "chip.pub" : "chip.unknown"), isOpen: false, lunchNow: false };
   if (isOtherDay()) {
     // Another day: show that day's hours; "open" means open at some point that day.
     if (lunch) return { cls: "later", text: t("chip.lunchRange", { range: range(lunch) }), isOpen: true, lunchNow: false };
@@ -544,7 +548,10 @@ function menuBlock(r) {
 }
 
 function hoursBlock(r) {
-  if (!r.hours) return "";
+  if (!r.hours) {
+    const note = loc(r.hoursNote);
+    return note ? `<p class="hours-note">${esc(note)}</p>` : "";
+  }
   const wd = menus.weekdayIndex;
   const today = r.hours[wd];
   const rows = r.hours.map((h, i) => {
@@ -739,7 +746,7 @@ document.addEventListener("submit", (e) => {
 /* ---------- rendering ---------- */
 const AREAS = {
   campus: { en: "On campus", sv: "På campus" },
-  valhallavagen: { en: "On Valhallavägen, next to campus", sv: "På Valhallavägen, intill campus" },
+  nearby: { en: "In the vicinity", sv: "I närheten" },
 };
 
 function microwaveCard(m) {
@@ -1172,9 +1179,10 @@ document.addEventListener("click", (e) => {
 // All client-side: the page already has every place and today's dishes.
 
 const KIND_GROUP = {
-  "Restaurant": "restaurant", "Lunch buffet": "restaurant", "Korean restaurant": "restaurant", "Bar & restaurant": "restaurant",
+  "Restaurant": "restaurant", "Lunch buffet": "restaurant", "Korean restaurant": "restaurant", "Bar & restaurant": "restaurant", "Indian restaurant": "restaurant",
   "Café": "cafe", "Bakery & café": "cafe",
   "Pizzeria": "fastfood", "Kebab & grill": "fastfood",
+  "Student pub": "pub",
 };
 const kindGroup = (r) => KIND_GROUP[r.kind?.en] ?? "restaurant";
 const GLUTEN = /gluten|vete|råg|korn|dinkel|havre/i;
@@ -1190,6 +1198,7 @@ const filters = (() => {
   try { saved = JSON.parse(localStorage.getItem("filters") ?? "{}"); } catch { /* storage blocked or bad JSON */ }
   const f = { ...FILTER_DEFAULTS, ...saved, q: new URLSearchParams(location.search).get("q") ?? "" };
   if (!SORTS.includes(f.sort)) f.sort = FILTER_DEFAULTS.sort; // "default" was the old name for "area"
+  if (Array.isArray(f.areas)) f.areas = f.areas.map((a) => (a === "valhallavagen" ? "nearby" : a)); // old name
   // Older versions stored these two on their own.
   try {
     if (localStorage.getItem("vegOnly") === "1") f.veg = true;
@@ -1305,7 +1314,7 @@ function sortedRestaurants() {
     case "near":
       return rs.sort((a, b) => (a.walk?.meters ?? Infinity) - (b.walk?.meters ?? Infinity));
     default:
-      return rs; // "area": campus first, then Valhallavägen, as listed in lib/restaurants.js
+      return rs; // "area": campus first, then the vicinity, as listed in lib/restaurants.js
   }
 }
 
@@ -1384,9 +1393,10 @@ const FILTER_CHIPS = [
   ["types:restaurant", () => t("filter.restaurants")],
   ["types:cafe", () => t("filter.cafes")],
   ["types:fastfood", () => t("filter.fastfood")],
+  ["types:pub", () => t("filter.pubs")],
   ["types:microwave", () => t("filter.microwaves")],
   ["areas:campus", () => t("filter.campus")],
-  ["areas:valhallavagen", () => t("filter.valhallavagen")],
+  ["areas:nearby", () => t("filter.nearby")],
 ];
 
 function chipOn(key) {

@@ -16,7 +16,7 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 - **Microwaves.** A filter shows the 8 microwave spots that [KTH lists](https://www.kth.se/en/student/kontakt/campus/pa-campus-1.1029956) as open to all students, with floor, room and walking distance. KTH doesn't publish how many microwaves each spot has.
 - **Map.** Pins are coloured by crowd level. Phones get separate List and Map tabs.
 - **Compact list.** Each place starts collapsed to one line with its crowd level and number of dishes. Tap it to see the menu, hours and reviews. A search opens the places whose dishes match.
-- **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place and area. Places are sorted by rating by default, or by distance, area, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
+- **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place (including student pubs) and area (on campus or in the vicinity). Places are sorted by rating by default, or by distance, area, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
 - **Feedback box.** Visitors can send suggestions and report wrong information. Messages are private and go only to the maintainer.
 - **English and Swedish.** Some restaurants publish their own English dish names, and those are shown in English mode. Otherwise dishes appear as the restaurant wrote them.
 - **Lightweight.** There is no build step and no framework. The site is plain HTML, CSS and JavaScript, plus a few serverless functions.
@@ -32,8 +32,11 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 | Restaurang Propellern | [nordrest.se](https://www.nordrest.se/restaurang/restaurang-propellern/) |
 | Järnvägsrestaurangen Östra Station | [ostrastation.se](https://www.ostrastation.se/lunch) |
 | Restaurang Oktav (KMH) | [oktav.nu](https://oktav.nu/meny-utbud/) |
+| Restaurang AlbaNova | [fagelangenscatering.gastrogate.com](https://fagelangenscatering.gastrogate.com/lunch-restaurang-albanova/) |
 
-These places are listed with opening hours only, because they publish no daily menu online: THS Café, Café Entré, Stories på KTH, The Coffice, La Campus, Bullens, Kebab Kitchen, Nopo 1988, Bullar & Bröd and Östra Bageriet.
+These places are listed with opening hours only, because they publish no daily menu online: THS Café, Café Entré, Stories på KTH, The Coffice, La Campus, Bullens, Kebab Kitchen, Nopo 1988, Bullar & Bröd, Östra Bageriet and Best of India.
+
+**Student pubs.** A filter shows the student pubs on campus that THS and the chapters run: Nymble, Meta, Tolvan, Gråttan, Bygget, Draget, T-centralen, Oasen, Issy, Smörjis, Hardox and Konsulatet. Venues, coordinates and beer prices come from [pubquery.se](https://pubquery.se/). Pub nights change from week to week, so the cards have no fixed hours and link to Pubquery for this week's pubs.
 
 Missing a place, or are some hours wrong? [Open an issue](../../issues) or send a pull request (see [Contributing](#contributing)).
 
