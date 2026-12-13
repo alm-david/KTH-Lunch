@@ -1,7 +1,7 @@
 // Offline tests for the menu parsers, using trimmed copies of the real markup.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseBrazilia, parseCastit, parseGastrogate, parseOktav, parseOstraStation, parseSysterobror } from "../lib/scrapers.js";
+import { mergeGastrogate, parseBrazilia, parseCastit, parseGastrogate, parseOktav, parseOstraStation, parseSysterobror } from "../lib/scrapers.js";
 import { todayMenu } from "../lib/menus.js";
 
 const BRAZILIA = `
@@ -156,6 +156,40 @@ test("gastrogate (Nymble): days from headings, week from the dates", () => {
   assert.equal(menu.days[3][0].title, "Punschlunch – ärtsoppa med fläsk, pannkakor");
   assert.equal(menu.days[3][0].description, "Vi erbjuder även vegansk soppa");
   assert.equal(menu.days[3][1].veg, true);
+});
+
+test("gastrogate (AlbaNova): a capitalised name, then its sides, with the row's own price", () => {
+  const html = `<table class="table lunch_menu animation">
+   <thead class="lunch-day-header"><tr><th><h3>Måndag 14 december</h3></th></tr></thead>
+   <tbody class="lunch-day-content">
+    <tr class="lunch-menu-item"><td class="td_title">CHICKEN KOREAN BBQ<br />
+rice, "kimchesalad", limedip</td><td class="td_price"><strong class="price-tag">150 kr</strong></td></tr>
+    <tr class="lunch-menu-item"><td class="td_title">PUMPAKRISPIGA GRÖNSAKSBULLAR<br />Rostade rotfrukter</td>
+     <td class="td_price"><strong class="price-tag">130 kr</strong></td></tr>
+   </tbody></table>`;
+  const menu = parseGastrogate(html, new Date("2026-12-13T10:00:00Z"));
+  assert.equal(menu.week, 51);
+  assert.deepEqual(menu.days[0].map((d) => [d.title, d.description, d.price, d.veg]), [
+    ["CHICKEN KOREAN BBQ", 'Rice, "kimchesalad", limedip', "150 kr", false],
+    ["PUMPAKRISPIGA GRÖNSAKSBULLAR", "Rostade rotfrukter", "130 kr", true],
+  ]);
+});
+
+test("gastrogate: an empty page (AlbaNova at the weekend) falls back to the second page", () => {
+  const empty = `<table class="table lunch_menu animation"></table>`;
+  const next = GASTROGATE.replaceAll("30 november", "7 december").replaceAll("3 december", "10 december");
+  const menu = mergeGastrogate([empty, next], new Date("2026-12-06T10:00:00Z"));
+  assert.equal(menu.week, null);
+  assert.deepEqual(Object.keys(menu.weeks), ["50"]);
+  assert.equal(menu.weeks[50][0][0].title, "Wok med hoisinbakat fläsk");
+  assert.throws(() => mergeGastrogate([empty, ""]), /no weekday sections/);
+});
+
+test("gastrogate: pages for the same week are merged, the first page winning", () => {
+  const firstOnlyThursday = GASTROGATE.replace(/<thead[^]*?<\/tbody>/, ""); // drops Monday
+  const menu = mergeGastrogate([firstOnlyThursday, GASTROGATE], new Date("2026-12-02T10:00:00Z"));
+  assert.equal(menu.week, 49);
+  assert.deepEqual(Object.keys(menu.days), ["0", "3"]);
 });
 
 test("week numbers from dates around new year", async () => {
