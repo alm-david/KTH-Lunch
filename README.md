@@ -17,6 +17,7 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 - **Map.** Pins are coloured by crowd level. Phones get separate List and Map tabs.
 - **Compact list.** Each place starts collapsed to one line with its crowd level and number of dishes. Tap it to see the menu, hours and reviews. A search opens the places whose dishes match.
 - **Search, filters and sorting.** Search finds places and dishes in Swedish and English, with or without å, ä and ö. Filters cover open now, vegetarian, no gluten, no lactose, has a menu, type of place (including student pubs) and area (on campus or in the vicinity). Places are sorted by rating by default, or by distance, area, crowd level or name. The map shows only the places that match, and the search is kept in the URL (`?q=`) so it can be shared.
+- **Pick for me.** Can't decide? Choose which places are in the running (by hand, or everything that matches your filters) and spin a wheel. Lunching as a group? Pass one phone around: each person marks every place Veto, OK or Yes!, then hands it on without anyone seeing their votes. Places with a veto are out, Yes! counts 2 points and OK 1, and a tie is settled with the wheel. It all runs in the browser; votes are never sent anywhere.
 - **Feedback box.** Visitors can send suggestions and report wrong information. Messages are private and go only to the maintainer.
 - **English and Swedish.** Some restaurants publish their own English dish names, and those are shown in English mode. Otherwise dishes appear as the restaurant wrote them.
 - **Lightweight.** There is no build step and no framework. The site is plain HTML, CSS and JavaScript, plus a few serverless functions.
@@ -43,7 +44,8 @@ Missing a place, or are some hours wrong? [Open an issue](../../issues) or send 
 ## How it works
 
 ```
-public/              The website: index.html, style.css, app.js (EN/SV texts, Leaflet map)
+public/              The website: index.html, style.css, app.js (EN/SV texts, Leaflet map),
+                     pick.js ("Pick for me" wheel and group vote, all in the browser)
 api/menus.js         GET  /api/menus?date=YYYY-MM-DD      menus for one day (CDN-cached 30 min)
 api/busy.js          GET  /api/busy                        crowd levels
                      POST /api/busy {restaurant, level}    report a crowd level (1–4)
