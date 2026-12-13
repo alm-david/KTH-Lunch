@@ -34,7 +34,7 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
   </noscript>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23004791'/><path d='M11 7v8a3 3 0 0 0 2 2.8V25h2v-7.2A3 3 0 0 0 17 15V7h-1.5v6h-1V7h-1v6h-1V7zM20 7c-1.7 0-3 2.5-3 6v3h2v9h2V7z' fill='white'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='10' fill='%23004791'/><circle cx='20' cy='20' r='14.5' fill='%23fff'/><circle cx='20' cy='20' r='11' fill='none' stroke='%23def0ff' stroke-width='1.6'/><g fill='%236298d2'><rect x='19.1' y='7.6' width='1.8' height='2.8' rx='.9' transform='rotate(0 20 20)'/><rect x='19.1' y='7.6' width='1.8' height='2.8' rx='.9' transform='rotate(90 20 20)'/><rect x='19.1' y='7.6' width='1.8' height='2.8' rx='.9' transform='rotate(180 20 20)'/><rect x='19.1' y='7.6' width='1.8' height='2.8' rx='.9' transform='rotate(270 20 20)'/></g><g transform='rotate(355 20 20)'><path d='M20 20.5v-5' stroke='%23000061' stroke-width='2' stroke-linecap='round'/><path d='M19 15.6V11.4C19 9.9 19.7 9.3 20.5 9.3 21.4 9.6 21.9 11 21.5 13.2L21 15.6z' fill='%23000061'/></g><g transform='rotate(300 20 20)'><path d='M20 20.5V12.4' stroke='%23000061' stroke-width='1.8' stroke-linecap='round'/><path d='M18.2 8.4v3a1.8 1.8 0 0 0 3.6 0v-3M20 8.4v3.4' fill='none' stroke='%23000061' stroke-width='1.2' stroke-linecap='round'/></g><circle cx='20' cy='20' r='2.1' fill='%23e3a90b' stroke='%23fff' stroke-width='.8'/></svg>">
   <!-- Vercel Web Analytics and Speed Insights (served by Vercel once enabled in the dashboard; 404s harmlessly elsewhere) -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -46,7 +46,7 @@
     <div class="wrap topbar-inner">
       <a class="brand" href="/">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32"><path d="M11 7v8a3 3 0 0 0 2 2.8V25h2v-7.2A3 3 0 0 0 17 15V7h-1.5v6h-1V7h-1v6h-1V7zM20 7c-1.7 0-3 2.5-3 6v3h2v9h2V7z" fill="currentColor"/></svg>
+          <svg viewBox="0 0 40 40" id="logo-clock"><rect width="40" height="40" rx="10" fill="#004791"/><circle cx="20" cy="20" r="14.5" fill="#fff"/><circle cx="20" cy="20" r="11" fill="none" stroke="#def0ff" stroke-width="1.6"/><g fill="#6298d2"><rect x="19.1" y="7.6" width="1.8" height="2.8" rx=".9" transform="rotate(0 20 20)"/><rect x="19.1" y="7.6" width="1.8" height="2.8" rx=".9" transform="rotate(90 20 20)"/><rect x="19.1" y="7.6" width="1.8" height="2.8" rx=".9" transform="rotate(180 20 20)"/><rect x="19.1" y="7.6" width="1.8" height="2.8" rx=".9" transform="rotate(270 20 20)"/></g><g class="hand-hour"><path d="M20 20.5v-5" stroke="#000061" stroke-width="2" stroke-linecap="round"/><path d="M19 15.6V11.4C19 9.9 19.7 9.3 20.5 9.3 21.4 9.6 21.9 11 21.5 13.2L21 15.6z" fill="#000061"/></g><g class="hand-min"><path d="M20 20.5V12.4" stroke="#000061" stroke-width="1.8" stroke-linecap="round"/><path d="M18.2 8.4v3a1.8 1.8 0 0 0 3.6 0v-3M20 8.4v3.4" fill="none" stroke="#000061" stroke-width="1.2" stroke-linecap="round"/></g><circle cx="20" cy="20" r="2.1" fill="#e3a90b" stroke="#fff" stroke-width=".8"/></svg>
         </span>
         <span class="brand-text">KTH <strong>Lunch</strong></span>
       </a>
@@ -65,6 +65,7 @@
 
   <section class="hero">
     <div class="wrap">
+      <p class="greeting" id="greeting" aria-live="polite"></p>
       <h1 data-i18n="hero.title">What's for lunch on campus?</h1>
       <p class="lede" data-i18n="hero.lede"></p>
       <div class="stats" id="stats" aria-live="polite"></div>
@@ -121,6 +122,7 @@
     <div class="wrap">
       <p data-i18n="footer.1"></p>
       <p data-i18n="footer.2"></p>
+      <p class="signoff" data-i18n="footer.3"></p>
       <p><button type="button" class="feedback-link" data-feedback data-i18n="feedback.open">Suggestions or problems? Tell us</button></p>
     </div>
   </footer>

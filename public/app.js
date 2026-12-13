@@ -112,7 +112,16 @@ const STRINGS = {
     "walk.routeLabel": "Walking route from KTH Entré to {name} in Google Maps (opens in a new tab)",
     "popup.seeCard": "See details ↓",
     "legend.none": "No reports",
-    "toast.thanks": "Thanks, your report is in!",
+    "toast.thanks": ["Thanks, your report is in!", "Legend! Everyone behind you in line thanks you 🙌",
+      "Got it. May your queue be short 🍀", "Noted! You're a true lunch hero 🦸"],
+    "greet.soon": (min) => `Lunch starts in ${min}. Getting hungry? 🤤`,
+    "greet.morning": "Good morning! ☕ Lunch starts at {time}.",
+    "greet.lunch": (n) => `🍽️ It's lunch o'clock! ${n} ${n === 1 ? "place is" : "places are"} serving right now.`,
+    "greet.after": "Lunch is over for today. Fika, anyone? ☕🥐",
+    "greet.evening": "Evening already? 🌙 Pick a day above to plan tomorrow's lunch.",
+    "greet.weekend": "It's the weekend 🎉 Most kitchens are resting. Next week's menus are above.",
+    "greet.ahead": "Planning ahead for {weekday}? Smart move 📅",
+    "footer.3": "Smaklig måltid! (That's Swedish for enjoy your meal.) 🍽️",
     "toast.cooldown": "Thanks! You can report {name} again in a couple of minutes.",
     "toast.error": "Something went wrong.",
     "toast.offline": "Couldn't send your report. Are you online?",
@@ -267,7 +276,16 @@ const STRINGS = {
     "walk.routeLabel": "Gångväg från KTH Entré till {name} i Google Maps (öppnas i en ny flik)",
     "popup.seeCard": "Visa mer ↓",
     "legend.none": "Inga rapporter",
-    "toast.thanks": "Tack, din rapport är skickad!",
+    "toast.thanks": ["Tack, din rapport är skickad!", "Grymt! Alla bakom dig i kön tackar 🙌",
+      "Tack! Må din kö bli kort 🍀", "Noterat! Du är en riktig lunchhjälte 🦸"],
+    "greet.soon": (min) => `Lunchen börjar om ${min}. Börjar du bli hungrig? 🤤`,
+    "greet.morning": "God morgon! ☕ Lunchen börjar {time}.",
+    "greet.lunch": (n) => `🍽️ Nu är det lunch! ${n} ${n === 1 ? "ställe serverar" : "ställen serverar"} just nu.`,
+    "greet.after": "Lunchen är slut för i dag. Någon som vill fika? ☕🥐",
+    "greet.evening": "Redan kväll? 🌙 Välj en dag ovan och planera morgondagens lunch.",
+    "greet.weekend": "Det är helg 🎉 De flesta kök vilar. Nästa veckas menyer finns ovan.",
+    "greet.ahead": "Planerar du redan för {weekday}? Klokt 📅",
+    "footer.3": "Smaklig måltid! 🍽️",
     "toast.cooldown": "Tack! Du kan rapportera {name} igen om ett par minuter.",
     "toast.error": "Något gick fel.",
     "toast.offline": "Kunde inte skicka rapporten. Är du uppkopplad?",
@@ -348,6 +366,7 @@ function t(key, params = {}) {
 /** Pick the right language from a {en, sv} object (or return a plain string as is). */
 const loc = (v) => (v && typeof v === "object" ? v[lang] ?? v.en : v ?? "");
 const levelLabel = (lvl) => t("levels")[lvl];
+const LEVEL_EMOJI = { 1: "😌", 2: "🙂", 3: "😬", 4: "🥵" };
 
 function applyStaticText() {
   document.documentElement.lang = lang;
@@ -500,7 +519,7 @@ function busyBlock(b) {
   return `
     <div class="busy" data-level="${b.level ?? ""}">
       <div class="busy-top">
-        <span class="busy-label">${esc(b.level ? levelLabel(b.level) : t("busy.none"))}</span>
+        <span class="busy-label">${b.level ? `${LEVEL_EMOJI[b.level]} ${esc(levelLabel(b.level))}` : esc(t("busy.none"))}</span>
         <span class="busy-meta">${esc(meta)}</span>
       </div>
       <div class="meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -574,7 +593,7 @@ function hoursBlock(r) {
 function reportBlock(r) {
   const btns = [1, 2, 3, 4].map((lvl) => `
       <button type="button" data-report="${esc(r.id)}" data-level="${lvl}">
-        <i style="background:${BUSY_COLORS[lvl]}"></i>${esc(levelLabel(lvl))}
+        <span class="lvl-emoji" aria-hidden="true">${LEVEL_EMOJI[lvl]}</span>${esc(levelLabel(lvl))}
       </button>`).join("");
   const links = [
     r.menuUrl ? `<a href="${esc(r.menuUrl)}" target="_blank" rel="noopener">${esc(t("card.menuSource"))}</a>` : "",
@@ -923,6 +942,42 @@ function renderStats() {
     ];
   if (quietest && !isOtherDay()) stats.push(t("stats.quietest", { name: esc(quietest.short) }));
   document.getElementById("stats").innerHTML = stats.map((s) => `<span class="stat">${s}</span>`).join("");
+  renderGreeting(states);
+}
+
+const toMinutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+const duration = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`);
+
+/** A line above the heading that fits the time of day. */
+function renderGreeting(states) {
+  const el = document.getElementById("greeting");
+  const wd = menus.weekdayIndex;
+  let text = "";
+  if (isOtherDay()) text = t("greet.ahead", { weekday: weekdayName(wd) });
+  else if (wd >= 5) text = t("greet.weekend");
+  else {
+    const lunches = menus.restaurants.map((r) => r.lunch?.[wd]).filter(Boolean);
+    const now = toMinutes(nowTime());
+    const start = Math.min(...lunches.map((l) => toMinutes(l[0])));
+    const end = Math.max(...lunches.map((l) => toMinutes(l[1])));
+    const serving = states.filter((s) => s.lunchNow).length;
+    if (!lunches.length) text = "";
+    else if (serving) text = t("greet.lunch")(serving);
+    else if (now < start) {
+      const hhmm = `${String(Math.floor(start / 60)).padStart(2, "0")}:${String(start % 60).padStart(2, "0")}`;
+      text = start - now <= 90 ? t("greet.soon")(duration(start - now)) : t("greet.morning", { time: hhmm });
+    } else if (now >= end && now < 17 * 60) text = t("greet.after");
+    else if (now >= 17 * 60) text = t("greet.evening");
+  }
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+/** The logo is a plate clock: the fork is the minute hand and the knife the hour hand. */
+function renderLogoClock() {
+  const [h, m] = nowTime().split(":").map(Number);
+  document.querySelector("#logo-clock .hand-min")?.style.setProperty("--angle", `${m * 6}deg`);
+  document.querySelector("#logo-clock .hand-hour")?.style.setProperty("--angle", `${(h % 12) * 30 + m / 2}deg`);
 }
 
 function renderHeader() {
@@ -1119,7 +1174,8 @@ async function report(id, level, btn) {
     }
     if (res.ok) {
       btn.classList.add("sent");
-      toast(t("toast.thanks"));
+      const thanks = t("toast.thanks");
+      toast(thanks[Math.floor(Math.random() * thanks.length)]);
     } else {
       toast(res.status === 429 ? t("toast.cooldown", { name }) : t("toast.error"));
     }
@@ -1507,6 +1563,7 @@ document.addEventListener("keydown", (e) => {
 
 function tick() {
   document.getElementById("clock").textContent = stockholmNow().time;
+  renderLogoClock();
   if (menus) {
     renderChips();
     renderStats();
