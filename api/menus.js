@@ -19,7 +19,10 @@ export async function GET(request) {
   const data = await getMenus(date);
   // If a site failed, retry sooner instead of caching the failure for half an hour.
   const maxAge = data.hasErrors ? 300 : 1800;
+  // After that, the CDN keeps answering with the last copy for up to an hour while it
+  // fetches a fresh one in the background, so visitors don't wait for a full scrape
+  // (several seconds when one restaurant site is slow).
   return Response.json(data, {
-    headers: { "Cache-Control": `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=300` },
+    headers: { "Cache-Control": `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=3600` },
   });
 }

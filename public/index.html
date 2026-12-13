@@ -6,11 +6,34 @@
   <title>KTH Lunch</title>
   <meta name="description" content="Today's lunch menus, opening hours and how busy the restaurants are on KTH campus. Dagens lunch, öppettider och köläge på KTH Campus.">
   <meta name="theme-color" content="#000061">
+  <script>
+    // Ask for the data right away, before the stylesheets below hold up app.js.
+    // app.js picks these requests up (see takePrefetch) instead of starting its own.
+    window.prefetch = (() => {
+      try {
+        const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm",
+          year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+        const q = new URLSearchParams(location.search).get("date");
+        const menusUrl = `/api/menus?date=${q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : `${p.year}-${p.month}-${p.day}`}`;
+        const get = (url) => {
+          const req = fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+          req.catch(() => {}); // app.js handles failures; don't report unused ones
+          return req;
+        };
+        return { menusUrl, menus: get(menusUrl), busy: get("/api/busy"), ratings: get("/api/reviews") };
+      } catch { return {}; }
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <!-- Fonts and map styles load without blocking the page (the map is built only after the menus arrive). -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" media="print" onload="this.media='all'">
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+  </noscript>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23004791'/><path d='M11 7v8a3 3 0 0 0 2 2.8V25h2v-7.2A3 3 0 0 0 17 15V7h-1.5v6h-1V7h-1v6h-1V7zM20 7c-1.7 0-3 2.5-3 6v3h2v9h2V7z' fill='white'/></svg>">
   <!-- Vercel Web Analytics and Speed Insights (served by Vercel once enabled in the dashboard; 404s harmlessly elsewhere) -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -126,8 +149,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/app.js"></script>
-  <script src="/pick.js"></script>
+  <!-- The list doesn't need Leaflet, so it doesn't wait for it; app.js builds the map once it has loaded. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" async id="leaflet-js"></script>
+  <script src="/app.js" defer></script>
+  <script src="/pick.js" defer></script>
 </body>
 </html>

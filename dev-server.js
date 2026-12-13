@@ -67,8 +67,8 @@ function send(res, status, text) {
 }
 
 createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, "http://localhost");
   try {
+    const { pathname } = new URL(req.url, "http://localhost"); // throws on e.g. "//": answer 500, don't crash
     if (pathname.startsWith("/api/")) await handleApi(req, res, pathname);
     else await handleStatic(res, decodeURIComponent(pathname));
   } catch (err) {

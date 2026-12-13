@@ -657,15 +657,12 @@ function renderRatings() {
 
 async function loadRatings() {
   try {
-    const res = await fetch("/api/reviews");
-    if (res.ok) {
-      ratings = await res.json();
-      // Ratings decide the default order: sort once when they first arrive, not on every refresh.
-      const resort = filters.sort === "rating" && !loadRatings.sorted;
-      loadRatings.sorted = true;
-      if (menus && resort) renderCards();
-      else renderRatings();
-    }
+    ratings = await getJson("ratings", "/api/reviews");
+    // Ratings decide the default order: sort once when they first arrive, not on every refresh.
+    const resort = filters.sort === "rating" && !loadRatings.sorted;
+    loadRatings.sorted = true;
+    if (menus && resort) renderCards();
+    else renderRatings();
   } catch { /* offline */ }
 }
 
@@ -1006,7 +1003,12 @@ function fitMap() {
   map.fitBounds(menus.restaurants.map((r) => [r.lat, r.lng]), { padding: [30, 30], maxZoom: 17, animate: false });
 }
 
+/** Resolves once Leaflet (loaded async by index.html) is available. */
+const leafletReady = window.L ? Promise.resolve() : new Promise((resolve) =>
+  document.getElementById("leaflet-js")?.addEventListener("load", resolve, { once: true }));
+
 function renderMap() {
+  if (!window.L) return; // leafletReady renders it later
   if (!map) initMap();
   for (const r of menus.restaurants) {
     if (markers[r.id]) markers[r.id].setIcon(pinIcon(r));
@@ -1057,11 +1059,19 @@ function setView(view) {
 mobileQuery.addEventListener("change", () => { if (map) requestAnimationFrame(() => map.invalidateSize()); });
 
 /* ---------- data ---------- */
+/** GET a JSON endpoint, reusing the request index.html started early (once) when it asked for the same URL. */
+function getJson(key, url) {
+  const early = window.prefetch?.[key];
+  if (early && (key !== "menus" || window.prefetch.menusUrl === url)) {
+    window.prefetch[key] = null;
+    return early;
+  }
+  return fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+}
+
 async function loadMenus() {
   try {
-    const res = await fetch(`/api/menus?date=${targetDate()}`);
-    if (!res.ok) throw new Error(String(res.status));
-    const data = await res.json();
+    const data = await getJson("menus", `/api/menus?date=${targetDate()}`);
     if (data.date !== targetDate()) return; // a newer day was picked meanwhile
     menus = data;
     document.getElementById("cards").classList.remove("loading");
@@ -1079,9 +1089,7 @@ async function loadMenus() {
 async function loadBusy() {
   if (document.hidden) return;
   try {
-    const res = await fetch("/api/busy");
-    if (!res.ok) return;
-    const all = await res.json();
+    const all = await getJson("busy", "/api/busy");
     // Don't let a briefly cached poll overwrite the result of a report you just sent.
     for (const [id, s] of Object.entries(all)) {
       if (Date.now() - (loadBusy.sentAt?.[id] ?? 0) > 15_000) applyBusy(id, s);
@@ -1511,7 +1519,7 @@ applyStaticText();
 renderDayPicker();
 applyFilters(); // draws the chips before the menus arrive
 if (location.hash === "#map") setView("map");
-Promise.all([loadBusy(), loadMenus(), loadRatings()]).then(() => { if (menus) renderMap(); });
+Promise.all([loadBusy(), loadMenus(), loadRatings(), leafletReady]).then(() => { if (menus) renderMap(); });
 setInterval(loadRatings, 5 * 60_000);
 tick();
 setInterval(tick, 30_000);
