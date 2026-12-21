@@ -24,7 +24,9 @@ const SYSTEROBROR = `
 <p><img src="x.png"/>ONE PLANET PLATE max 0,5 kgco2e: Tofustroganoff serveras med quinoa 155kr</p>
 <p>Korvgryta serveras med ris samt vitlökskräm</p></div></div>
 <h3 class="highlight">Onsdag</h3><div class="content-arrow-wrapper"><div class="highlight-content"><span>IDAG</span></div>
-<div class="menu-content highlight"><p>Pasta carbonara serveras med riven Grana padano</p></div></div></div>`;
+<div class="menu-content highlight"><p>Pasta carbonara serveras med riven Grana padano</p></div></div></div>
+<div class="et_pb_text_inner"><h3>Alltid på menyn</h3>
+<p>Caesarsallad med kyckling &amp; bacon <strong>165kr</strong><br />Caesarsallad med halloumi <strong>165kr </strong>Caesarsallad med räkor <strong>169kr</strong><br />Halloumiburgare <strong>172kr </strong></p></div>`;
 
 test("brazilia", () => {
   const m = parseBrazilia(BRAZILIA);
@@ -46,6 +48,18 @@ test("syster o bror", () => {
   assert.equal(plate.price, "155 kr");
   assert.ok(plate.veg);
   assert.equal(m.days[2][0].title, "Pasta carbonara");
+  assert.deepEqual(m.always.map((d) => [d.title, d.price]), [
+    ["Caesarsallad med kyckling & bacon", "165 kr"],
+    ["Caesarsallad med halloumi", "165 kr"],
+    ["Caesarsallad med räkor", "169 kr"],
+    ["Halloumiburgare", "172 kr"],
+  ]);
+  assert.equal(m.always[0].category, "Alltid på menyn");
+  // Served alongside the day's dishes, but not on a day without a menu.
+  const r = { scraper: "systerobror" };
+  const today = todayMenu(r, { status: "fulfilled", value: m }, "2026-12-02");
+  assert.equal(today.dishes.length, 1 + 4);
+  assert.equal(todayMenu(r, { status: "fulfilled", value: m }, "2026-12-03").status, "not_published");
 });
 
 const CASTIT = `
