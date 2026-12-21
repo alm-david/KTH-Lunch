@@ -649,3 +649,11 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; 
 .card:hover { box-shadow: 0 2px 4px rgb(0 0 40 / 8%), 0 10px 28px rgb(0 0 40 / 10%); }
 .signoff { font-weight: 700; color: #fff; }
 @media (max-width: 600px) { .greeting { font-size: .85rem; margin-bottom: 8px; } }
+.holiday-banner {
+  margin: 0 0 12px; padding: 8px 14px; border-radius: 12px; max-width: 46rem; font-weight: 600; font-size: .95rem;
+  background: #fff4dc; color: #6a4d00; border: 1px solid #f1d58a;
+}
+.closure-line { margin: 4px 0 0; font-size: .85rem; font-weight: 600; color: #8a5a00; }
+.closure-line.is-closed { color: #9b2c2c; }
+.closure-note { display: block; margin: 6px 0; font-style: italic; }
+@media (max-width: 600px) { .holiday-banner { font-size: .85rem; } }

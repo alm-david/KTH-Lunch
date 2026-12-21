@@ -10,6 +10,7 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 
 - **Menus for the whole week.** Menus are collected automatically from each restaurant's website. A day picker switches between Monday and Friday.
 - **Opening hours.** Every place shows its full week, with live status such as "Lunch until 14:00", "Opens 13:00" and "Closed today".
+- **Holiday closures.** When a restaurant's site says it is closed ("Stängt", "Julstängt 14/12 - 10/1", "Vi öppnar igen 7 januari"), its card shows "Closed" and the reopening date. On Swedish public holidays, bridge days, Christmas–New Year and in summer, a banner warns that places may be closed, and so does every card whose own site says nothing about that day.
 - **Live crowd levels.** Four buttons (Quiet, Some queue, Busy, Packed) collect reports. Newer reports count more, and reports older than 45 minutes are dropped.
 - **Ratings and reviews.** Visitors post 1–5 stars and an optional short comment, anonymously.
 - **Walking distance.** Every place shows how far it is to walk from KTH Entré, with a link to the walking route in Google Maps. Distances follow footpaths in OpenStreetMap. Places can be sorted by distance.
@@ -58,7 +59,8 @@ api/reviews.js       GET  /api/reviews[?restaurant=id]     ratings, or one place
 api/feedback.js      POST /api/feedback {kind, text}       send private feedback (no GET)
 lib/restaurants.js   Facts per place: address, coordinates, weekly hours, lunch hours, prices
 lib/scrapers.js      One HTML parser per website → {week, days: {0..4: [dishes]}}
-lib/menus.js         Picks the requested day and checks the menu is for the right week
+lib/menus.js         Picks the requested day, checks the week, reads closure notices
+lib/holidays.js      Swedish public holidays, bridge days and holiday periods
 lib/busy.js          Crowd-level maths and storage
 lib/reviews.js       Review validation, moderation and storage
 lib/feedback.js      Feedback validation and storage

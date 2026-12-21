@@ -136,6 +136,16 @@ const STRINGS = {
     "chip.lunchRange": "Lunch {range}",
     "chip.openRange": "Open {range}",
     "chip.closedDay": "Closed",
+    "chip.holidayClosed": "Closed",
+    "chip.probablyClosed": "Probably closed",
+    "menu.closed": "Closed according to the restaurant's website.",
+    "menu.reopens": "Reopens {date}.",
+    "card.closed": "Closed",
+    "card.closedUntil": "Closed · reopens {date}",
+    "holiday.closed": "{icon} {name}: most places are probably closed, so check before you go.",
+    "holiday.maybe": "{icon} {name}: some places may be closed or keep shorter hours. Check before you go.",
+    "holiday.cardClosed": "⚠️ Probably closed for {name}. Check their site.",
+    "holiday.cardMaybe": "⚠️ May be closed for {name}. Check their site.",
     "rating.none": "No ratings yet",
     "rating.count": (n) => `${n} rating${n === 1 ? "" : "s"}`,
     "rating.aria": "{avg} out of 5 stars",
@@ -300,6 +310,16 @@ const STRINGS = {
     "chip.lunchRange": "Lunch {range}",
     "chip.openRange": "Öppet {range}",
     "chip.closedDay": "Stängt",
+    "chip.holidayClosed": "Stängt",
+    "chip.probablyClosed": "Troligen stängt",
+    "menu.closed": "Stängt enligt restaurangens webbplats.",
+    "menu.reopens": "Öppnar igen {date}.",
+    "card.closed": "Stängt",
+    "card.closedUntil": "Stängt · öppnar igen {date}",
+    "holiday.closed": "{icon} {name}: de flesta ställen har troligen stängt, så kolla innan du går.",
+    "holiday.maybe": "{icon} {name}: vissa ställen kan ha stängt eller kortare öppettider. Kolla innan du går.",
+    "holiday.cardClosed": "⚠️ Troligen stängt ({name}). Kolla deras webbplats.",
+    "holiday.cardMaybe": "⚠️ Kan ha stängt ({name}). Kolla deras webbplats.",
     "rating.none": "Inga betyg än",
     "rating.count": (n) => `${n} ${n === 1 ? "betyg" : "betyg"}`,
     "rating.aria": "{avg} av 5 stjärnor",
@@ -466,12 +486,41 @@ const weekdayName = (i, style = "long") =>
 /** Is `time` inside [open, close)? A close before open means after midnight. */
 const within = (time, [open, close]) => (close > open ? time >= open && time < close : time >= open);
 
+/** "Thu 7 Jan" in the page's language. */
+const shortDate = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString(lang === "sv" ? "sv-SE" : "en-GB",
+  { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/**
+ * On a holiday, places whose own site says nothing about that day may be closed:
+ * returns the holiday's severity ("closed" | "maybe") for such a place, or null.
+ * A published menu for the day, or a stated closure, beats the guess.
+ */
+function holidayWarning(r) {
+  const h = menus.holiday;
+  if (!h || !r.hours?.[menus.weekdayIndex]) return null; // not a holiday, or closed that day anyway
+  if (r.menu.status === "ok" || r.menu.status === "closed") return null;
+  return h.severity;
+}
+
+/** A line on the card about a closure: stated by the place, or guessed from a holiday. */
+function closureLine(r) {
+  if (r.menu.status === "closed") {
+    const text = r.menu.reopens ? t("card.closedUntil", { date: shortDate(r.menu.reopens) }) : t("card.closed");
+    return `<p class="closure-line is-closed">🔒 ${esc(text)}</p>`;
+  }
+  const warn = holidayWarning(r);
+  if (!warn) return "";
+  return `<p class="closure-line">${esc(t(warn === "closed" ? "holiday.cardClosed" : "holiday.cardMaybe", { name: loc(menus.holiday.name) }))}</p>`;
+}
+
 /** Status for the chip: lunch first, then general opening hours. */
 function openState(r) {
   const wd = menus.weekdayIndex;
   const open = r.hours?.[wd];
   const lunch = r.lunch?.[wd];
   const time = nowTime();
+  if (r.menu.status === "closed") return { cls: "closed", text: t("chip.holidayClosed"), isOpen: false, lunchNow: false };
+  if (holidayWarning(r) === "closed") return { cls: "closed", text: t("chip.probablyClosed"), isOpen: false, lunchNow: false };
   if (!r.hours) return { cls: "unknown", text: t(kindGroup(r) === "pub" ? "chip.pub" : "chip.unknown"), isOpen: false, lunchNow: false };
   if (isOtherDay()) {
     // Another day: show that day's hours; "open" means open at some point that day.
@@ -557,6 +606,12 @@ function menuBlock(r) {
     body = `<ul class="dishes">${m.dishes.map(dishItem).join("")}</ul>`;
   } else if (m.status === "none") {
     body = `<p class="menu-none">${esc(t("menu.none"))}</p>`;
+  } else if (m.status === "closed") {
+    const link = r.menuUrl || r.website;
+    body = `<div class="notice warn">${esc(t("menu.closed"))}
+      ${m.reopens ? esc(t("menu.reopens", { date: shortDate(m.reopens) })) : ""}
+      ${m.note ? `<q class="closure-note">${esc(m.note)}</q>` : ""}
+      ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t("menu.checkSite"))}</a>.` : ""}</div>`;
   } else {
     const link = r.menuUrl || r.website;
     body = `<div class="notice">${esc(t(MENU_MESSAGES[m.status] ?? "menu.error", { week: m.week }))}
@@ -817,6 +872,7 @@ function card(r) {
           <p class="addr">${esc(loc(r.kind))}${r.kind ? " · " : ""}${esc(r.address)} ·
             <button type="button" data-focus="${esc(r.id)}">${esc(t("card.showMap"))}</button></p>
           ${walkLine(r)}
+          ${closureLine(r)}
         </div>
         <span data-chip="${esc(r.id)}"></span>
       </div>
@@ -856,6 +912,7 @@ function summaryHtml(r, view) {
   const crowd = miniBusy(busyOf(r.id));
   let menu;
   if (r.menu.status === "none") menu = t("card.noMenu");
+  else if (r.menu.status === "closed") menu = t("card.closed");
   else if (r.menu.status !== "ok") menu = t("card.menuMissing");
   else {
     const visible = r.menu.dishes.filter((_, i) => view.dishes.has(i));
@@ -971,6 +1028,10 @@ function renderGreeting(states) {
   }
   el.textContent = text;
   el.hidden = !text;
+  const banner = document.getElementById("holiday");
+  const h = menus.holiday;
+  banner.textContent = h ? t(h.severity === "closed" ? "holiday.closed" : "holiday.maybe", { icon: h.icon, name: loc(h.name) }) : "";
+  banner.hidden = !h;
 }
 
 /** The logo is a plate clock: the fork is the minute hand and the knife the hour hand. */
