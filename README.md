@@ -33,7 +33,7 @@ KTH Lunch collects the lunch menus of the restaurants on and around KTH's main c
 | Restaurang Nymble (THS) | [nymble.gastrogate.com](https://nymble.gastrogate.com/lunch/) |
 | Taste by Nordrest | [nordrest.se](https://www.nordrest.se/restaurang/taste-by-nordrest-kth/) |
 | Restaurang Brazilia | [restaurangbrazilia.se](https://restaurangbrazilia.se/veckans-lunch) |
-| Syster O Bror | [systerobror.se](https://www.systerobror.se/restaurang/dagens-lunch) |
+| Syster O' Bror | [systerobror.se](https://www.systerobror.se/restaurang/dagens-lunch) |
 | Restaurang Propellern | [nordrest.se](https://www.nordrest.se/restaurang/restaurang-propellern/) |
 | Järnvägsrestaurangen Östra Station | [ostrastation.se](https://www.ostrastation.se/lunch) |
 | Restaurang Oktav (KMH) | [oktav.nu](https://oktav.nu/meny-utbud/) |
